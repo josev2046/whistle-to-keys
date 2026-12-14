@@ -96,7 +96,7 @@
             VOLTAGE &amp; WAVE &mdash; SCORE TRANSCRIBER
           </div>
           <div class="font-mono text-[10px] text-zinc-500">
-            1. CHOOSE INPUT &rarr; 2. PRESS RECORD &amp; PLAY &rarr; 3. EXPORT PENTAGRAM
+            1. CHOOSE INPUT &rarr; 2. PRESS START RECORDING &rarr; 3. EXPORT PENTAGRAM
           </div>
         </div>
       </div>
@@ -157,9 +157,10 @@
 
         <!-- Live Pitch & Signal Meter -->
         <div class="flex items-center gap-3">
-          <div id="live-box" class="w-20 h-12 rounded-lg bg-[#090a0d] border border-zinc-700 flex flex-col items-center justify-center px-1">
+          <div id="live-box" class="w-24 h-13 py-1.5 rounded-lg bg-[#090a0d] border border-zinc-700 flex flex-col items-center justify-center px-1.5">
             <span id="live-note" class="font-mono text-base font-bold text-zinc-500 leading-none">--</span>
-            <div class="w-14 h-1 bg-zinc-800 rounded-full overflow-hidden mt-1.5">
+            <span id="live-hz" class="font-mono text-[9px] text-zinc-500 mt-1">0 Hz</span>
+            <div class="w-16 h-1 bg-zinc-800 rounded-full overflow-hidden mt-1">
               <div id="sig-bar" style="width:0%" class="h-full bg-emerald-400 transition-[width] duration-75"></div>
             </div>
           </div>
@@ -178,7 +179,7 @@
         </div>
 
         <!-- Compact Musical Settings -->
-        <div class="flex flex-wrap items-center gap-2.5 font-mono text-xs">
+        <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
           <label class="flex items-center gap-1.5 bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5">
             <span class="text-zinc-500 text-[10px]">BPM</span>
             <input id="inp-bpm" type="number" min="40" max="240" value="120" class="w-12 bg-transparent text-amber-300 font-bold outline-none" />
@@ -212,7 +213,7 @@
       <!-- Status Banner -->
       <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
         <span id="status-msg" class="text-amber-300">
-          Ready — play the keys below or press START RECORDING to capture notes onto the pentagram.
+          Ready — choose MIDI / KEYS, BROWSER TAB AUDIO, or MIC / WHISTLE, then press START RECORDING.
         </span>
         <div class="flex items-center gap-2">
           <button id="btn-demo" type="button" class="text-zinc-400 hover:text-amber-300 underline cursor-pointer">Load Demo</button>
@@ -238,7 +239,7 @@
         </div>
       </div>
 
-      <!-- Recorded Note Sequence Strip (Visual Confirmation) -->
+      <!-- Recorded Note Sequence Strip -->
       <div id="note-strip" class="flex items-center gap-1.5 overflow-x-auto py-1 min-h-[30px] font-mono text-xs">
         <span class="text-zinc-600 italic text-[11px]">Recorded notes will appear here as you play...</span>
       </div>
@@ -420,12 +421,12 @@
     // 3. STATE & VEXFLOW PENTAGRAM RENDERER
     // =========================================================================
     const state = {
-      source: 'midi', // 'midi' | 'tab' | 'mic'
+      source: 'midi',
       recording: false,
       recStartMs: 0,
       metroTimer: null,
-      openNotes: new Map(), // midi -> startMs
-      events: [] // { startBeat, durBeats, midis }
+      openNotes: new Map(),
+      events: []
     };
 
     function getMetre() {
@@ -482,7 +483,6 @@
       document.getElementById('badge-stats').textContent =
         `${totalNotes} Note${totalNotes !== 1 ? 's' : ''}`;
 
-      // Render note pill strip
       const strip = document.getElementById('note-strip');
       if (state.events.length === 0) {
         strip.innerHTML = `<span class="text-zinc-600 italic text-[11px]">Recorded notes will appear here as you play...</span>`;
@@ -493,7 +493,6 @@
         }).join('');
       }
 
-      // Render VexFlow Pentagram
       const host = document.getElementById('score-canvas');
       host.innerHTML = '';
       if (typeof Vex === 'undefined' || !Vex.Flow) {
@@ -628,16 +627,18 @@
     // =========================================================================
     // 4. UNIFIED NOTE CAPTURE (MIDI, KEYBOARD, TAB AUDIO, MIC)
     // =========================================================================
-    function onNoteStart(midi, vel = 0.85, playAudio = true) {
+    function onNoteStart(midi, vel = 0.85, playAudio = true, hz = null) {
       if (playAudio) sound.noteOn(midi, vel);
       const keyEl = document.querySelector(`#keyboard [data-midi="${midi}"]`);
       if (keyEl) keyEl.classList.add('live');
 
       const box = document.getElementById('live-box');
       const lbl = document.getElementById('live-note');
-      box.className = 'w-20 h-12 rounded-lg bg-[#090a0d] border border-emerald-500 flex flex-col items-center justify-center px-1';
+      const hzEl = document.getElementById('live-hz');
+      box.className = 'w-24 h-13 py-1.5 rounded-lg bg-[#090a0d] border border-emerald-500 flex flex-col items-center justify-center px-1.5';
       lbl.textContent = midiLabel(midi);
       lbl.className = 'font-mono text-base font-bold text-emerald-300 leading-none';
+      hzEl.textContent = `${Math.round(hz || midiToHz(midi))} Hz`;
 
       if (state.recording && !state.openNotes.has(midi)) {
         state.openNotes.set(midi, performance.now());
@@ -652,9 +653,11 @@
       if (sound.voices.size === 0 && state.openNotes.size === 0) {
         const box = document.getElementById('live-box');
         const lbl = document.getElementById('live-note');
-        box.className = 'w-20 h-12 rounded-lg bg-[#090a0d] border border-zinc-700 flex flex-col items-center justify-center px-1';
+        const hzEl = document.getElementById('live-hz');
+        box.className = 'w-24 h-13 py-1.5 rounded-lg bg-[#090a0d] border border-zinc-700 flex flex-col items-center justify-center px-1.5';
         lbl.textContent = '--';
         lbl.className = 'font-mono text-base font-bold text-zinc-500 leading-none';
+        hzEl.textContent = '0 Hz';
       }
 
       if (state.recording && state.openNotes.has(midi)) {
@@ -685,12 +688,14 @@
     }
 
     // =========================================================================
-    // 5. AUDIO PITCH DETECTOR (TAB AUDIO + MICROPHONE)
+    // 5. AUDIO PITCH DETECTOR (TAB AUDIO + MICROPHONE — WITH ZERO-GAIN KEEP-ALIVE)
     // =========================================================================
     class PitchEngine {
       constructor() {
         this.stream = null;
+        this.srcNode = null;
         this.analyser = null;
+        this.zeroGain = null;
         this.buf = null;
         this.yin = null;
         this.raf = null;
@@ -712,7 +717,7 @@
             });
             if (this.stream.getAudioTracks().length === 0) {
               this.stream.getTracks().forEach(t => t.stop());
-              throw new Error('Tick "Also share tab audio" in the browser popup.');
+              throw new Error('Tick "Also share tab audio" in the Chrome share popup.');
             }
             this.stream.getVideoTracks().forEach(t => t.stop());
           } else {
@@ -729,12 +734,22 @@
             listMics();
           }
 
-          const src = ctx.createMediaStreamSource(this.stream);
+          // CRITICAL CHROME FIX: Connect source -> analyser -> zeroGain -> destination
+          // Without a destination sink, Chromium throttles/suspends MediaStream audio pulling!
+          this.srcNode = ctx.createMediaStreamSource(this.stream);
           this.analyser = ctx.createAnalyser();
-          this.analyser.fftSize = 4096;
-          src.connect(this.analyser);
-          this.buf = new Float32Array(4096);
-          this.yin = new Float32Array(2048);
+          this.analyser.fftSize = 2048;
+          this.analyser.smoothingTimeConstant = 0.0;
+
+          this.zeroGain = ctx.createGain();
+          this.zeroGain.gain.value = 0.0;
+
+          this.srcNode.connect(this.analyser);
+          this.analyser.connect(this.zeroGain);
+          this.zeroGain.connect(ctx.destination);
+
+          this.buf = new Float32Array(2048);
+          this.yin = new Float32Array(1024);
           this.curMidi = null;
           this.candMidi = null;
           this.candCount = 0;
@@ -752,6 +767,11 @@
           onNoteEnd(this.curMidi);
           this.curMidi = null;
         }
+        try {
+          if (this.srcNode) this.srcNode.disconnect();
+          if (this.analyser) this.analyser.disconnect();
+          if (this.zeroGain) this.zeroGain.disconnect();
+        } catch (e) {}
         if (this.stream) {
           this.stream.getTracks().forEach(t => t.stop());
           this.stream = null;
@@ -764,17 +784,18 @@
         let rms = 0;
         for (let i = 0; i < this.buf.length; i++) rms += this.buf[i] * this.buf[i];
         rms = Math.sqrt(rms / this.buf.length);
-        document.getElementById('sig-bar').style.width = `${Math.min(100, Math.round(rms * 450))}%`;
+        document.getElementById('sig-bar').style.width = `${Math.min(100, Math.round(rms * 500))}%`;
 
-        if (rms < 0.0025) return null;
+        if (rms < 0.0015) return null;
 
-        const minT = Math.max(2, Math.floor(sr / 3000));
+        const minT = Math.max(2, Math.floor(sr / 2800));
         const maxT = Math.min(half - 2, Math.floor(sr / 65));
         this.yin[0] = 1;
         let sum = 0;
+
         for (let tau = 1; tau <= maxT; tau++) {
           let diff = 0;
-          for (let i = 0; i < half; i++) {
+          for (let i = 0; i < half; i += 2) {
             const d = this.buf[i] - this.buf[i + tau];
             diff += d * d;
           }
@@ -784,34 +805,44 @@
 
         let est = -1;
         for (let tau = minT; tau < maxT; tau++) {
-          if (this.yin[tau] < 0.19) {
+          if (this.yin[tau] < 0.28) {
             while (tau + 1 < maxT && this.yin[tau + 1] < this.yin[tau]) tau++;
             est = tau;
             break;
           }
         }
         if (est === -1) return null;
-        const freq = sr / est;
-        return Math.round(69 + 12 * Math.log2(freq / 440));
+
+        let better = est;
+        if (est > 0 && est < maxT) {
+          const s0 = this.yin[est - 1], s1 = this.yin[est], s2 = this.yin[est + 1];
+          const den = 2 * (2 * s1 - s2 - s0);
+          if (Math.abs(den) > 1e-6) better = est + (s2 - s0) / den;
+        }
+
+        const hz = sr / better;
+        if (hz < 65 || hz > 2800) return null;
+        return { midi: Math.round(69 + 12 * Math.log2(hz / 440)), hz };
       }
 
       tick() {
         if (!state.recording || !this.analyser) return;
         this.analyser.getFloatTimeDomainData(this.buf);
-        const midi = this.detect(sound.ctx.sampleRate);
+        const res = this.detect(sound.ctx.sampleRate);
 
-        if (midi !== null) {
+        if (res !== null) {
+          const { midi, hz } = res;
           if (this.candMidi === midi) this.candCount++;
           else { this.candMidi = midi; this.candCount = 1; }
 
           if (this.candCount >= 2) {
             if (this.curMidi === null) {
               this.curMidi = midi;
-              onNoteStart(midi, 0.8, !this.isTab);
+              onNoteStart(midi, 0.8, !this.isTab, hz);
             } else if (this.curMidi !== midi) {
               onNoteEnd(this.curMidi);
               this.curMidi = midi;
-              onNoteStart(midi, 0.8, !this.isTab);
+              onNoteStart(midi, 0.8, !this.isTab, hz);
             }
           }
         } else {
@@ -900,8 +931,10 @@
       led.className = 'w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping';
       txt.textContent = 'STOP RECORDING';
       msg.textContent = state.source === 'tab'
-        ? 'RECORDING TAB AUDIO — press Play in your other browser tab now...'
-        : 'RECORDING LIVE — play your instrument or keys now...';
+        ? 'CAPTURING TAB AUDIO — press Play in your Score Reader tab (solo one voice for best tracking)...'
+        : state.source === 'mic'
+        ? 'LISTENING TO MIC — whistle, sing, or play an instrument near the mic...'
+        : 'RECORDING MIDI / KEYS — play now...';
 
       const bpm = parseFloat(document.getElementById('inp-bpm').value) || 120;
       const metre = getMetre();
@@ -998,7 +1031,7 @@
 
     function buildKeyboard() {
       const host = document.getElementById('keyboard');
-      const min = 48, max = 84; // C3 - C6
+      const min = 48, max = 84;
       const whites = [];
       for (let m = min; m <= max; m++) if (!isBlack(m)) whites.push(m);
       const wPct = 100 / whites.length;
