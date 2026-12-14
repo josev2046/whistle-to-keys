@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Voltage &amp; Wave — Pentagram Transcriber</title>
+  <title>Voltage &amp; Wave — Live Tuner, MIDI &amp; Audio-to-Pentagram Transcriber</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -53,6 +53,7 @@
     .w-key.live {
       background: linear-gradient(180deg, #10b981 0%, #34d399 30%, #059669 100%) !important;
       border-bottom-width: 2px !important;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.7) !important;
       transform: translateY(3px);
     }
     .w-key.play {
@@ -72,6 +73,7 @@
     .b-key.live {
       background: linear-gradient(180deg, #059669 0%, #34d399 25%, #065f46 100%) !important;
       border-bottom-width: 2px !important;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.8) !important;
       transform: translateY(4px); z-index: 16;
     }
     .b-key.play {
@@ -93,10 +95,10 @@
         </div>
         <div>
           <div class="font-mono text-xs sm:text-sm font-bold tracking-wider text-zinc-100 uppercase">
-            VOLTAGE &amp; WAVE &mdash; SCORE TRANSCRIBER
+            VOLTAGE &amp; WAVE &mdash; LIVE TUNER &amp; SCORE TRANSCRIBER
           </div>
           <div class="font-mono text-[10px] text-zinc-500">
-            1. CHOOSE INPUT &rarr; 2. PRESS START RECORDING &rarr; 3. EXPORT PENTAGRAM
+            REAL-TIME YIN PITCH ENGINE + WEB MIDI + VEXFLOW PENTAGRAM
           </div>
         </div>
       </div>
@@ -106,126 +108,152 @@
           MIDI: CHECKING...
         </span>
         <button id="btn-monitor" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/50 text-amber-300 font-mono text-xs font-semibold cursor-pointer">
-          SOUND: ON
+          SYNTH MONITOR: ON
         </button>
       </div>
     </header>
 
-    <!-- STEP 1 & 2: SIMPLE CONTROL BAR -->
-    <section class="panel rounded-xl p-4 flex flex-col gap-3.5">
-
-      <!-- Top Row: Input Source Switcher + Big Record / Play / Clear -->
+    <!-- 1. LIVE PITCH TUNER & INPUT MONITOR (FROM ORIGINAL WHISTLE PROTOTYPE) -->
+    <section class="panel rounded-xl p-3.5 sm:p-4 flex flex-col gap-3 border-emerald-500/30">
       <div class="flex flex-wrap items-center justify-between gap-3">
 
-        <!-- Step 1: Input Source Tabs -->
-        <div class="flex items-center gap-1.5 bg-[#0b0d10] p-1.5 rounded-xl border border-zinc-800 font-mono text-xs">
-          <button type="button" data-source="midi" class="src-tab px-3 py-2 rounded-lg bg-amber-500 text-zinc-950 font-bold transition cursor-pointer">
-            MIDI / KEYS
-          </button>
-          <button type="button" data-source="tab" class="src-tab px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 font-semibold transition cursor-pointer">
-            BROWSER TAB AUDIO
-          </button>
-          <button type="button" data-source="mic" class="src-tab px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 font-semibold transition cursor-pointer">
-            MIC / WHISTLE
-          </button>
+        <!-- Real-Time Note Box + Cents Needle + Clarity Meter -->
+        <div class="flex items-center gap-3">
+          <div id="tuner-note-box" class="w-16 h-14 rounded-xl bg-[#0b0d10] border border-zinc-700/90 flex flex-col items-center justify-center shrink-0 transition-colors">
+            <span id="tuner-note-name" class="font-mono text-xl font-bold text-zinc-500 leading-none">--</span>
+            <span id="tuner-freq-hz" class="font-mono text-[10px] text-zinc-500 mt-1">0.0 Hz</span>
+          </div>
+
+          <div class="flex flex-col gap-1.5 min-w-[200px] sm:min-w-[260px]">
+            <div class="flex items-center justify-between font-mono text-[10px]">
+              <span class="text-zinc-500">-50c</span>
+              <span id="tuner-cents-label" class="text-zinc-400 font-bold">TUNER STANDBY</span>
+              <span class="text-zinc-500">+50c</span>
+            </div>
+
+            <!-- Horizontal Cents Deviation Track -->
+            <div class="relative w-full h-3.5 bg-[#0b0d10] border border-zinc-800 rounded-full overflow-hidden">
+              <div class="absolute top-0 bottom-0 left-[38%] right-[38%] bg-emerald-500/15 border-x border-emerald-500/40"></div>
+              <div class="absolute top-0 bottom-0 left-1/2 w-[1.5px] -translate-x-1/2 bg-emerald-400/70"></div>
+              <div id="tuner-needle" style="left: 50%;" class="absolute top-0.5 bottom-0.5 w-2.5 -translate-x-1/2 rounded-full bg-zinc-600 transition-[left] duration-75"></div>
+            </div>
+
+            <!-- Signal Level & Clarity Meter -->
+            <div class="flex items-center gap-2 font-mono text-[10px] text-zinc-500">
+              <span>SIGNAL</span>
+              <div class="flex-1 h-1.5 bg-[#0b0d10] rounded-full overflow-hidden border border-zinc-800/80">
+                <div id="tuner-signal-bar" style="width: 0%;" class="h-full bg-emerald-500 transition-[width] duration-75"></div>
+              </div>
+              <span id="tuner-clarity-text">0%</span>
+            </div>
+          </div>
         </div>
 
-        <!-- Step 2: Primary Transport -->
+        <!-- Source Selector + Live Tuner Test + Primary Transport -->
         <div class="flex items-center gap-2 flex-wrap">
-          <button id="btn-record" type="button" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-mono text-xs sm:text-sm font-bold flex items-center gap-2 shadow-[0_0_20px_rgba(225,29,72,0.35)] transition cursor-pointer">
+          <div class="flex items-center gap-1 bg-[#0b0d10] p-1 rounded-xl border border-zinc-800 font-mono text-xs">
+            <button type="button" data-source="midi" class="src-tab px-2.5 py-2 rounded-lg bg-amber-500 text-zinc-950 font-bold transition cursor-pointer">
+              MIDI / KEYS
+            </button>
+            <button type="button" data-source="mic" class="src-tab px-2.5 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 font-semibold transition cursor-pointer">
+              MIC / WHISTLE
+            </button>
+            <button type="button" data-source="tab" class="src-tab px-2.5 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 font-semibold transition cursor-pointer">
+              BROWSER TAB
+            </button>
+          </div>
+
+          <button id="btn-live-tuner" type="button" class="px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-300 font-mono text-xs font-bold flex items-center gap-1.5 transition cursor-pointer" title="Test audio input & pitch lock without recording">
+            <span id="tuner-dot" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+            <span id="tuner-btn-label">TEST TUNER</span>
+          </button>
+
+          <button id="btn-record" type="button" class="px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-mono text-xs font-bold flex items-center gap-2 shadow-[0_0_20px_rgba(225,29,72,0.35)] transition cursor-pointer">
             <span id="rec-led" class="w-2.5 h-2.5 rounded-full bg-white"></span>
-            <span id="rec-text">START RECORDING</span>
-          </button>
-
-          <button id="btn-play" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 font-mono text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
-            <span id="play-icon">&#9654;</span>
-            <span id="play-text">PLAY</span>
-          </button>
-
-          <button id="btn-undo" type="button" class="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-mono text-xs font-semibold transition cursor-pointer">
-            UNDO
-          </button>
-
-          <button id="btn-clear" type="button" class="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-zinc-200 font-mono text-xs transition cursor-pointer">
-            CLEAR
+            <span id="rec-text">RECORD TO SCORE</span>
           </button>
         </div>
       </div>
 
-      <!-- Second Row: Live Note Monitor + Tempo / Metre / Grid / Clef -->
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-[#0f1115] border border-zinc-800/90 rounded-xl p-3">
-
-        <!-- Live Pitch & Signal Meter -->
-        <div class="flex items-center gap-3">
-          <div id="live-box" class="w-24 h-13 py-1.5 rounded-lg bg-[#090a0d] border border-zinc-700 flex flex-col items-center justify-center px-1.5">
-            <span id="live-note" class="font-mono text-base font-bold text-zinc-500 leading-none">--</span>
-            <span id="live-hz" class="font-mono text-[9px] text-zinc-500 mt-1">0 Hz</span>
-            <div class="w-16 h-1 bg-zinc-800 rounded-full overflow-hidden mt-1">
-              <div id="sig-bar" style="width:0%" class="h-full bg-emerald-400 transition-[width] duration-75"></div>
-            </div>
+      <!-- Second Row: Octave Shift, Gate Feel, Mic Selector, Metronome & Score Controls -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 bg-[#0f1115] border border-zinc-800/90 rounded-lg px-3 py-2 font-mono text-[11px]">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <div class="flex items-center gap-1">
+            <span class="text-zinc-500 text-[10px]">SHIFT:</span>
+            <select id="sel-octave" class="bg-zinc-900 border border-zinc-700 rounded px-1.5 py-1 text-emerald-300 font-semibold outline-none cursor-pointer">
+              <option value="12">+1 OCT</option>
+              <option value="0" selected>0 OCT</option>
+              <option value="-12">-1 OCT</option>
+              <option value="-24">-2 OCT</option>
+            </select>
           </div>
 
-          <!-- Visual Beat Pulse -->
-          <div class="flex flex-col gap-1 font-mono text-[10px]">
-            <span class="text-zinc-500">METRONOME</span>
-            <div class="flex items-center gap-2">
-              <div id="beat-dots" class="flex items-center gap-1"></div>
-              <label class="flex items-center gap-1 text-zinc-300 cursor-pointer">
-                <input id="chk-click" type="checkbox" checked class="accent-amber-500" />
-                <span>CLICK</span>
-              </label>
-            </div>
+          <div class="flex items-center gap-1">
+            <span class="text-zinc-500 text-[10px]">GATE:</span>
+            <select id="sel-gate" class="bg-zinc-900 border border-zinc-700 rounded px-1.5 py-1 text-amber-300 font-semibold outline-none cursor-pointer">
+              <option value="55">FAST (55ms)</option>
+              <option value="85" selected>BALANCED (85ms)</option>
+              <option value="130">STEADY (130ms)</option>
+            </select>
           </div>
-        </div>
 
-        <!-- Compact Musical Settings -->
-        <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
-          <label class="flex items-center gap-1.5 bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5">
+          <label class="flex items-center gap-1 text-zinc-300 cursor-pointer">
+            <input id="inp-bpm" type="number" min="40" max="240" value="120" class="w-12 bg-zinc-900 border border-zinc-700 rounded px-1.5 py-1 text-amber-300 font-bold outline-none" />
             <span class="text-zinc-500 text-[10px]">BPM</span>
-            <input id="inp-bpm" type="number" min="40" max="240" value="120" class="w-12 bg-transparent text-amber-300 font-bold outline-none" />
           </label>
 
-          <select id="sel-metre" class="bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-zinc-200 font-semibold outline-none cursor-pointer">
-            <option value="4/4" selected>4/4 Time</option>
+          <select id="sel-metre" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-zinc-200 font-semibold outline-none cursor-pointer">
+            <option value="4/4" selected>4/4</option>
             <option value="3/4">3/4 Waltz</option>
-            <option value="6/8">6/8 Compound</option>
+            <option value="6/8">6/8</option>
           </select>
 
-          <select id="sel-grid" class="bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-sky-300 font-semibold outline-none cursor-pointer">
-            <option value="1">Snap: 1/4</option>
-            <option value="0.5" selected>Snap: 1/8</option>
-            <option value="0.25">Snap: 1/16</option>
+          <select id="sel-grid" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-sky-300 font-semibold outline-none cursor-pointer">
+            <option value="1">Snap 1/4</option>
+            <option value="0.5" selected>Snap 1/8</option>
+            <option value="0.25">Snap 1/16</option>
           </select>
 
-          <select id="sel-clef" class="bg-zinc-900 border border-zinc-700/80 rounded-lg px-2.5 py-1.5 text-emerald-300 font-semibold outline-none cursor-pointer">
+          <select id="sel-clef" class="bg-zinc-900 border border-zinc-700 rounded px-2 py-1 text-emerald-300 font-semibold outline-none cursor-pointer">
             <option value="auto" selected>Clef: Auto</option>
             <option value="treble">Treble</option>
             <option value="bass">Bass</option>
             <option value="grand">Grand Stave</option>
           </select>
 
-          <select id="sel-mic" class="hidden max-w-[160px] bg-zinc-900 border border-emerald-500/40 rounded-lg px-2 py-1.5 text-emerald-300 text-[11px] outline-none cursor-pointer truncate">
+          <select id="sel-mic" class="hidden max-w-[150px] bg-zinc-900 border border-emerald-500/40 rounded px-2 py-1 text-emerald-300 text-[10px] outline-none cursor-pointer truncate">
             <option value="">Default Mic</option>
           </select>
         </div>
+
+        <div class="flex items-center gap-2">
+          <div id="beat-dots" class="flex items-center gap-1"></div>
+          <label class="flex items-center gap-1 text-zinc-400 cursor-pointer">
+            <input id="chk-click" type="checkbox" checked class="accent-amber-500" />
+            <span>CLICK</span>
+          </label>
+        </div>
       </div>
 
-      <!-- Status Banner -->
+      <!-- Status & Action Bar -->
       <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
-        <span id="status-msg" class="text-amber-300">
-          Ready — choose MIDI / KEYS, BROWSER TAB AUDIO, or MIC / WHISTLE, then press START RECORDING.
+        <span id="status-msg" class="text-emerald-300/90">
+          Select MIDI / KEYS, MIC / WHISTLE, or BROWSER TAB, then click TEST TUNER or RECORD TO SCORE.
         </span>
         <div class="flex items-center gap-2">
-          <button id="btn-demo" type="button" class="text-zinc-400 hover:text-amber-300 underline cursor-pointer">Load Demo</button>
-          <span class="text-zinc-700">|</span>
-          <button id="btn-svg" type="button" class="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer">Download SVG</button>
-          <span class="text-zinc-700">|</span>
-          <button id="btn-xml" type="button" class="text-amber-400 hover:text-amber-300 font-semibold cursor-pointer">Download MusicXML</button>
+          <button id="btn-play" type="button" class="px-2.5 py-1 rounded bg-emerald-500/20 border border-emerald-500/50 text-emerald-300 font-bold cursor-pointer">
+            <span id="play-icon">&#9654;</span> <span id="play-text">PLAY</span>
+          </button>
+          <button id="btn-undo" type="button" class="px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-zinc-300 cursor-pointer">UNDO</button>
+          <button id="btn-clear" type="button" class="px-2 py-1 rounded bg-zinc-900 border border-zinc-700 text-zinc-400 cursor-pointer">CLEAR</button>
+          <button id="btn-demo" type="button" class="text-zinc-400 hover:text-amber-300 underline cursor-pointer">Demo</button>
+          <button id="btn-svg" type="button" class="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer">SVG</button>
+          <button id="btn-xml" type="button" class="text-amber-400 hover:text-amber-300 font-semibold cursor-pointer">MusicXML</button>
         </div>
       </div>
     </section>
 
-    <!-- STEP 3: ENGRAVED PENTAGRAM SHEET -->
+    <!-- 2. ENGRAVED PENTAGRAM SHEET -->
     <section class="panel rounded-xl p-4 sm:p-5 flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex items-center gap-2.5">
@@ -241,7 +269,7 @@
 
       <!-- Recorded Note Sequence Strip -->
       <div id="note-strip" class="flex items-center gap-1.5 overflow-x-auto py-1 min-h-[30px] font-mono text-xs">
-        <span class="text-zinc-600 italic text-[11px]">Recorded notes will appear here as you play...</span>
+        <span class="text-zinc-600 italic text-[11px]">Captured notes appear here in real time as you play or whistle...</span>
       </div>
 
       <!-- Engraved Sheet Paper -->
@@ -250,10 +278,10 @@
       </div>
     </section>
 
-    <!-- PLAYABLE STUDIO KEYBOARD -->
+    <!-- 3. PLAYABLE STUDIO KEYBOARD -->
     <section class="panel rounded-xl p-3.5 flex flex-col gap-2">
       <div class="flex items-center justify-between font-mono text-[10px] text-zinc-500">
-        <span>CLICK KEYS OR USE COMPUTER KEYBOARD [A W S E D F T G Y H U J K]</span>
+        <span>LIVE VISUALISER &amp; PLAYABLE KEYBOARD [A W S E D F T G Y H U J K]</span>
         <span>C3 &ndash; C6</span>
       </div>
       <div class="keybed-wrap w-full h-32 sm:h-40 rounded-xl pt-1.5 px-1.5 pb-2">
@@ -421,7 +449,7 @@
     // 3. STATE & VEXFLOW PENTAGRAM RENDERER
     // =========================================================================
     const state = {
-      source: 'midi',
+      source: 'midi', // 'midi' | 'mic' | 'tab'
       recording: false,
       recStartMs: 0,
       metroTimer: null,
@@ -485,7 +513,7 @@
 
       const strip = document.getElementById('note-strip');
       if (state.events.length === 0) {
-        strip.innerHTML = `<span class="text-zinc-600 italic text-[11px]">Recorded notes will appear here as you play...</span>`;
+        strip.innerHTML = `<span class="text-zinc-600 italic text-[11px]">Captured notes appear here in real time as you play or whistle...</span>`;
       } else {
         strip.innerHTML = state.events.map((ev, i) => {
           const lbl = ev.midis.map(m => midiLabel(m, key.flats)).join('+');
@@ -625,20 +653,61 @@
     }
 
     // =========================================================================
-    // 4. UNIFIED NOTE CAPTURE (MIDI, KEYBOARD, TAB AUDIO, MIC)
+    // 4. UNIFIED NOTE CAPTURE & LIVE TUNER UI
     // =========================================================================
-    function onNoteStart(midi, vel = 0.85, playAudio = true, hz = null) {
+    function updateTunerDisplay(midi, hz, cents, locked, clarity = 0) {
+      const noteEl = document.getElementById('tuner-note-name');
+      const hzEl = document.getElementById('tuner-freq-hz');
+      const box = document.getElementById('tuner-note-box');
+      const centsLbl = document.getElementById('tuner-cents-label');
+      const needle = document.getElementById('tuner-needle');
+      const sigBar = document.getElementById('tuner-signal-bar');
+      const clarTxt = document.getElementById('tuner-clarity-text');
+
+      if (!locked || midi === null) {
+        noteEl.textContent = '--';
+        noteEl.className = 'font-mono text-xl font-bold text-zinc-500 leading-none';
+        hzEl.textContent = '0.0 Hz';
+        box.className = 'w-16 h-14 rounded-xl bg-[#0b0d10] border border-zinc-700/90 flex flex-col items-center justify-center shrink-0 transition-colors';
+        centsLbl.textContent = state.recording ? 'RECORDING...' : (pitch.isListening ? 'TUNER READY' : 'TUNER STANDBY');
+        centsLbl.className = 'text-zinc-400 font-bold';
+        needle.style.left = '50%';
+        needle.className = 'absolute top-0.5 bottom-0.5 w-2.5 -translate-x-1/2 rounded-full bg-zinc-600 transition-[left] duration-75';
+        sigBar.style.width = '0%';
+        clarTxt.textContent = '0%';
+        return;
+      }
+
+      const inTune = Math.abs(cents) <= 15;
+      const pct = Math.max(5, Math.min(95, 50 + cents));
+      const clarPct = Math.round(clarity * 100);
+
+      noteEl.textContent = midiLabel(midi);
+      noteEl.className = `font-mono text-xl font-bold leading-none ${inTune ? 'text-emerald-300' : 'text-amber-300'}`;
+      hzEl.textContent = `${hz.toFixed(1)} Hz`;
+      box.className = `w-16 h-14 rounded-xl bg-[#0b0d10] border flex flex-col items-center justify-center shrink-0 transition-colors ${
+        inTune ? 'border-emerald-500/80 shadow-[0_0_16px_rgba(16,185,129,0.25)]' : 'border-amber-500/60'
+      }`;
+
+      const sign = cents > 0 ? '+' : '';
+      centsLbl.textContent = inTune ? `LOCKED (${sign}${cents}c)` : `${sign}${cents}c`;
+      centsLbl.className = inTune ? 'text-emerald-400 font-bold' : 'text-amber-300 font-bold';
+
+      needle.style.left = `${pct}%`;
+      needle.className = `absolute top-0.5 bottom-0.5 w-2.5 -translate-x-1/2 rounded-full transition-[left] duration-75 ${
+        inTune ? 'bg-emerald-400 shadow-[0_0_8px_#10b981]' : 'bg-amber-400'
+      }`;
+
+      sigBar.style.width = `${clarPct}%`;
+      clarTxt.textContent = `${clarPct}%`;
+    }
+
+    function onNoteStart(midi, vel = 0.85, playAudio = true, hz = null, cents = 0, clarity = 1) {
       if (playAudio) sound.noteOn(midi, vel);
       const keyEl = document.querySelector(`#keyboard [data-midi="${midi}"]`);
       if (keyEl) keyEl.classList.add('live');
 
-      const box = document.getElementById('live-box');
-      const lbl = document.getElementById('live-note');
-      const hzEl = document.getElementById('live-hz');
-      box.className = 'w-24 h-13 py-1.5 rounded-lg bg-[#090a0d] border border-emerald-500 flex flex-col items-center justify-center px-1.5';
-      lbl.textContent = midiLabel(midi);
-      lbl.className = 'font-mono text-base font-bold text-emerald-300 leading-none';
-      hzEl.textContent = `${Math.round(hz || midiToHz(midi))} Hz`;
+      updateTunerDisplay(midi, hz || midiToHz(midi), cents, true, clarity);
 
       if (state.recording && !state.openNotes.has(midi)) {
         state.openNotes.set(midi, performance.now());
@@ -651,13 +720,7 @@
       if (keyEl) keyEl.classList.remove('live');
 
       if (sound.voices.size === 0 && state.openNotes.size === 0) {
-        const box = document.getElementById('live-box');
-        const lbl = document.getElementById('live-note');
-        const hzEl = document.getElementById('live-hz');
-        box.className = 'w-24 h-13 py-1.5 rounded-lg bg-[#090a0d] border border-zinc-700 flex flex-col items-center justify-center px-1.5';
-        lbl.textContent = '--';
-        lbl.className = 'font-mono text-base font-bold text-zinc-500 leading-none';
-        hzEl.textContent = '0 Hz';
+        updateTunerDisplay(null, 0, 0, false, 0);
       }
 
       if (state.recording && state.openNotes.has(midi)) {
@@ -688,7 +751,7 @@
     }
 
     // =========================================================================
-    // 5. AUDIO PITCH DETECTOR (TAB AUDIO + MICROPHONE — WITH ZERO-GAIN KEEP-ALIVE)
+    // 5. ORIGINAL WHISTLE YIN PITCH ENGINE (FIXED KEEP-ALIVE + ALWAYS-ON LOOP)
     // =========================================================================
     class PitchEngine {
       constructor() {
@@ -699,13 +762,24 @@
         this.buf = null;
         this.yin = null;
         this.raf = null;
+        this.isListening = false;
+        this.isTab = false;
+
         this.curMidi = null;
         this.candMidi = null;
-        this.candCount = 0;
-        this.isTab = false;
+        this.candStart = 0;
+        this.silenceStart = null;
+        this.hasBreathed = true;
+        this.peakRms = 0;
+        this.minRms = 1;
       }
 
       async start(mode) {
+        if (this.isListening && ((mode === 'tab') === this.isTab)) {
+          return true;
+        }
+        this.stop();
+
         const ctx = await sound.boot();
         const status = document.getElementById('status-msg');
         try {
@@ -734,11 +808,10 @@
             listMics();
           }
 
-          // CRITICAL CHROME FIX: Connect source -> analyser -> zeroGain -> destination
-          // Without a destination sink, Chromium throttles/suspends MediaStream audio pulling!
+          // Connect source -> analyser -> zeroGain -> destination so Chrome always pumps frames
           this.srcNode = ctx.createMediaStreamSource(this.stream);
           this.analyser = ctx.createAnalyser();
-          this.analyser.fftSize = 2048;
+          this.analyser.fftSize = 4096;
           this.analyser.smoothingTimeConstant = 0.0;
 
           this.zeroGain = ctx.createGain();
@@ -748,20 +821,35 @@
           this.analyser.connect(this.zeroGain);
           this.zeroGain.connect(ctx.destination);
 
-          this.buf = new Float32Array(2048);
-          this.yin = new Float32Array(1024);
+          this.buf = new Float32Array(4096);
+          this.yin = new Float32Array(2048);
+          this.isListening = true;
           this.curMidi = null;
           this.candMidi = null;
-          this.candCount = 0;
+          this.candStart = performance.now();
+          this.silenceStart = null;
+          this.hasBreathed = true;
+          this.peakRms = 0;
+          this.minRms = 1;
+
+          // Update Live Tuner button UI
+          const tBtn = document.getElementById('btn-live-tuner');
+          const tDot = document.getElementById('tuner-dot');
+          const tLbl = document.getElementById('tuner-btn-label');
+          tBtn.className = 'px-3 py-2.5 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 font-mono text-xs font-bold flex items-center gap-1.5 shadow-[0_0_12px_rgba(16,185,129,0.25)] transition cursor-pointer';
+          tDot.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+          tLbl.textContent = 'TUNER: LIVE';
+
           this.tick();
           return true;
         } catch (err) {
-          status.textContent = `Audio capture stopped: ${err.message}`;
+          status.textContent = `Audio input stopped: ${err.message}`;
           return false;
         }
       }
 
       stop() {
+        this.isListening = false;
         if (this.raf) cancelAnimationFrame(this.raf);
         if (this.curMidi !== null) {
           onNoteEnd(this.curMidi);
@@ -776,7 +864,15 @@
           this.stream.getTracks().forEach(t => t.stop());
           this.stream = null;
         }
-        document.getElementById('sig-bar').style.width = '0%';
+        const tBtn = document.getElementById('btn-live-tuner');
+        const tDot = document.getElementById('tuner-dot');
+        const tLbl = document.getElementById('tuner-btn-label');
+        if (tBtn && tDot && tLbl) {
+          tBtn.className = 'px-3 py-2.5 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-300 font-mono text-xs font-bold flex items-center gap-1.5 transition cursor-pointer';
+          tDot.className = 'w-2 h-2 rounded-full bg-zinc-500';
+          tLbl.textContent = 'TEST TUNER';
+        }
+        updateTunerDisplay(null, 0, 0, false, 0);
       }
 
       detect(sr) {
@@ -784,11 +880,10 @@
         let rms = 0;
         for (let i = 0; i < this.buf.length; i++) rms += this.buf[i] * this.buf[i];
         rms = Math.sqrt(rms / this.buf.length);
-        document.getElementById('sig-bar').style.width = `${Math.min(100, Math.round(rms * 500))}%`;
 
-        if (rms < 0.0015) return null;
+        if (rms < 0.002) return null;
 
-        const minT = Math.max(2, Math.floor(sr / 2800));
+        const minT = Math.max(2, Math.floor(sr / 3200));
         const maxT = Math.min(half - 2, Math.floor(sr / 65));
         this.yin[0] = 1;
         let sum = 0;
@@ -805,13 +900,22 @@
 
         let est = -1;
         for (let tau = minT; tau < maxT; tau++) {
-          if (this.yin[tau] < 0.28) {
+          if (this.yin[tau] < 0.24) {
             while (tau + 1 < maxT && this.yin[tau + 1] < this.yin[tau]) tau++;
             est = tau;
             break;
           }
         }
         if (est === -1) return null;
+
+        // Sub-octave protection (from your original whistle prototype)
+        const halfT = Math.round(est / 2);
+        if (halfT >= minT && this.yin[halfT] < 0.26 && this.yin[halfT] <= this.yin[est] * 1.35) {
+          let ref = halfT;
+          while (ref > minT && this.yin[ref - 1] < this.yin[ref]) ref--;
+          while (ref + 1 < maxT && this.yin[ref + 1] < this.yin[ref]) ref++;
+          est = ref;
+        }
 
         let better = est;
         if (est > 0 && est < maxT) {
@@ -821,38 +925,81 @@
         }
 
         const hz = sr / better;
-        if (hz < 65 || hz > 2800) return null;
-        return { midi: Math.round(69 + 12 * Math.log2(hz / 440)), hz };
+        const clarity = Math.max(0, Math.min(1, 1 - this.yin[est]));
+        if (clarity < 0.55 || hz < 65 || hz > 3200) return null;
+        return { hz, clarity, rms };
       }
 
       tick() {
-        if (!state.recording || !this.analyser) return;
+        // FIXED: Loop checks this.isListening (NOT state.recording), so it never dies on frame 0!
+        if (!this.isListening || !this.analyser) return;
+
+        const now = performance.now();
         this.analyser.getFloatTimeDomainData(this.buf);
         const res = this.detect(sound.ctx.sampleRate);
+        const holdMs = parseInt(document.getElementById('sel-gate').value, 10) || 85;
+        const shift = parseInt(document.getElementById('sel-octave').value, 10) || 0;
 
         if (res !== null) {
-          const { midi, hz } = res;
-          if (this.candMidi === midi) this.candCount++;
-          else { this.candMidi = midi; this.candCount = 1; }
+          this.silenceStart = null;
+          const exactMidi = 69 + 12 * Math.log2(res.hz / 440) + shift;
 
-          if (this.candCount >= 2) {
+          // Syllable / envelope dip detection for repeated notes
+          if (res.rms > this.peakRms) this.peakRms = res.rms;
+          if (res.rms < this.minRms) this.minRms = res.rms;
+          if (this.peakRms > 0.01 && this.minRms < this.peakRms * 0.48 && res.rms > this.minRms * 1.45) {
+            this.hasBreathed = true;
+            this.peakRms = res.rms;
+            this.minRms = res.rms;
+          }
+
+          let target = Math.round(exactMidi);
+          if (this.curMidi !== null && !this.hasBreathed && Math.abs(exactMidi - this.curMidi) < 0.52) {
+            target = this.curMidi;
+          }
+          const midi = Math.max(21, Math.min(108, target));
+          const cents = Math.round((exactMidi - midi) * 100);
+
+          updateTunerDisplay(midi, res.hz, cents, true, res.clarity);
+
+          if (this.candMidi !== midi) {
+            this.candMidi = midi;
+            this.candStart = now;
+          }
+
+          if (now - this.candStart >= holdMs) {
+            const shouldMonitor = !this.isTab;
             if (this.curMidi === null) {
               this.curMidi = midi;
-              onNoteStart(midi, 0.8, !this.isTab, hz);
-            } else if (this.curMidi !== midi) {
+              this.hasBreathed = false;
+              this.peakRms = res.rms;
+              this.minRms = res.rms;
+              onNoteStart(midi, 0.8, shouldMonitor, res.hz, cents, res.clarity);
+            } else if (this.curMidi !== midi || this.hasBreathed) {
               onNoteEnd(this.curMidi);
               this.curMidi = midi;
-              onNoteStart(midi, 0.8, !this.isTab, hz);
+              this.hasBreathed = false;
+              this.peakRms = res.rms;
+              this.minRms = res.rms;
+              onNoteStart(midi, 0.8, shouldMonitor, res.hz, cents, res.clarity);
             }
           }
         } else {
-          this.candMidi = null;
-          this.candCount = 0;
-          if (this.curMidi !== null) {
-            onNoteEnd(this.curMidi);
-            this.curMidi = null;
+          if (this.silenceStart === null) this.silenceStart = now;
+          if (now - this.silenceStart >= 55) {
+            this.candMidi = null;
+            this.candStart = now;
+            this.hasBreathed = true;
+            this.peakRms = 0;
+            this.minRms = 1;
+            if (this.curMidi !== null) {
+              onNoteEnd(this.curMidi);
+              this.curMidi = null;
+            }
+            updateTunerDisplay(null, 0, 0, false, 0);
           }
         }
+
         this.raf = requestAnimationFrame(() => this.tick());
       }
     }
@@ -901,14 +1048,13 @@
       if (state.recording) {
         state.recording = false;
         if (state.metroTimer) clearInterval(state.metroTimer);
-        pitch.stop();
         Array.from(state.openNotes.keys()).forEach(m => onNoteEnd(m));
         renderBeatDots();
 
-        btn.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-mono text-xs sm:text-sm font-bold flex items-center gap-2 shadow-[0_0_20px_rgba(225,29,72,0.35)] transition cursor-pointer';
+        btn.className = 'px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-mono text-xs font-bold flex items-center gap-2 shadow-[0_0_20px_rgba(225,29,72,0.35)] transition cursor-pointer';
         led.className = 'w-2.5 h-2.5 rounded-full bg-white';
-        txt.textContent = 'START RECORDING';
-        msg.textContent = 'Recording stopped — press PLAY to listen or Download MusicXML.';
+        txt.textContent = 'RECORD TO SCORE';
+        msg.textContent = 'Recording stopped — press PLAY to listen or download MusicXML.';
         renderAll();
         return;
       }
@@ -927,13 +1073,13 @@
       state.recStartMs = performance.now();
       renderAll();
 
-      btn.className = 'px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-mono text-xs sm:text-sm font-bold flex items-center gap-2 shadow-[0_0_20px_rgba(245,158,11,0.45)] transition cursor-pointer';
+      btn.className = 'px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-mono text-xs font-bold flex items-center gap-2 shadow-[0_0_20px_rgba(245,158,11,0.45)] transition cursor-pointer';
       led.className = 'w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping';
       txt.textContent = 'STOP RECORDING';
       msg.textContent = state.source === 'tab'
-        ? 'CAPTURING TAB AUDIO — press Play in your Score Reader tab (solo one voice for best tracking)...'
+        ? 'RECORDING TAB AUDIO — press Play in your Score Reader tab (solo one monophonic line)...'
         : state.source === 'mic'
-        ? 'LISTENING TO MIC — whistle, sing, or play an instrument near the mic...'
+        ? 'RECORDING MIC / WHISTLE — watch the tuner box lock onto each note as it engraves...'
         : 'RECORDING MIDI / KEYS — play now...';
 
       const bpm = parseFloat(document.getElementById('inp-bpm').value) || 120;
@@ -1085,12 +1231,28 @@
         document.querySelectorAll('.src-tab').forEach(b => {
           const active = b === btn;
           b.className = active
-            ? 'src-tab px-3 py-2 rounded-lg bg-amber-500 text-zinc-950 font-bold transition cursor-pointer'
-            : 'src-tab px-3 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 font-semibold transition cursor-pointer';
+            ? 'src-tab px-2.5 py-2 rounded-lg bg-amber-500 text-zinc-950 font-bold transition cursor-pointer'
+            : 'src-tab px-2.5 py-2 rounded-lg text-zinc-400 hover:text-zinc-200 font-semibold transition cursor-pointer';
         });
         document.getElementById('sel-mic').classList.toggle('hidden', state.source !== 'mic');
         if (state.source === 'mic') listMics();
       });
+    });
+
+    document.getElementById('btn-live-tuner').addEventListener('click', async () => {
+      if (pitch.isListening && !state.recording) {
+        pitch.stop();
+        document.getElementById('status-msg').textContent = 'Tuner stopped.';
+        return;
+      }
+      const mode = state.source === 'tab' ? 'tab' : 'mic';
+      const ok = await pitch.start(mode);
+      if (ok) {
+        document.getElementById('status-msg').textContent =
+          mode === 'tab'
+            ? 'Live Tuner listening to Browser Tab — verify the green note box & cents needle lock, then click RECORD TO SCORE.'
+            : 'Live Tuner listening to Mic — whistle, sing, or play to verify pitch lock, then click RECORD TO SCORE.';
+      }
     });
 
     document.getElementById('btn-monitor').addEventListener('click', async () => {
@@ -1098,10 +1260,10 @@
       const b = document.getElementById('btn-monitor');
       if (sound.enabled) {
         await sound.boot();
-        b.textContent = 'SOUND: ON';
+        b.textContent = 'SYNTH MONITOR: ON';
         b.className = 'px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/50 text-amber-300 font-mono text-xs font-semibold cursor-pointer';
       } else {
-        b.textContent = 'SOUND: OFF';
+        b.textContent = 'SYNTH MONITOR: OFF';
         b.className = 'px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-400 font-mono text-xs font-semibold cursor-pointer';
       }
     });
