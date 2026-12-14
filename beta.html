@@ -4,140 +4,208 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Voltage &amp; Wave — 88-Key MIDI &amp; Piano Pentagram Engraver</title>
+  <meta name="description" content="88-key MIDI &amp; piano pentagram engraver built by Voltage &amp; Wave Studio, London." />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 38 24'%3E%3Crect x='0' y='0' width='18' height='24' fill='%23d93848'/%3E%3Cpath d='M4 5.5L9 18.5L14 5.5' fill='none' stroke='%23f7f2e7' stroke-width='2.6' stroke-linecap='square'/%3E%3Crect x='18' y='1' width='19' height='22' fill='%23161413' stroke='%23d93848' stroke-width='2'/%3E%3Cpath d='M21 12c1.5-5.5 3.2-5.5 4.7 0s3.2 5.5 4.7 0 2.6-4.5 2.6-4.5' fill='none' stroke='%23d93848' stroke-width='2.5' stroke-linecap='round'/%3E%3C/svg%3E" />
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet" />
   <style>
+    :root {
+      --bg: #0f0e0d;
+      --panel: #161413;
+      --panel-elevated: #1e1b19;
+      --line: #2c2825;
+      --line2: #3d3732;
+      --heading: #f7f2e7;
+      --text: #e7e0d2;
+      --muted: #9e9589;
+      --accent: #d93848;
+      --accent2: #b82837;
+      --accent-ink: #f7f2e7;
+      --accent-tint: rgba(217, 56, 72, 0.14);
+      --accent-border: rgba(217, 56, 72, 0.52);
+      --accent-glow: rgba(217, 56, 72, 0.28);
+      --amber: #e8b838;
+      --amber-tint: rgba(232, 184, 56, 0.15);
+      --amber-border: rgba(232, 184, 56, 0.45);
+      --paper: #f7f2e7;
+      --paper-edge: #dcd0bc;
+      --grid-line: rgba(247, 242, 231, 0.035);
+      --sans: 'Inter', system-ui, -apple-system, sans-serif;
+      --mono: 'JetBrains Mono', ui-monospace, monospace;
+    }
+
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    ::selection { background: var(--accent); color: var(--accent-ink); }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
     body {
-      background-color: #0d0f12;
-      color: #e4e4e7;
-      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      background-image:
+        radial-gradient(circle at 18% 12%, rgba(217, 56, 72, 0.08), transparent 42%),
+        radial-gradient(circle at 82% 18%, rgba(232, 184, 56, 0.05), transparent 38%),
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+      background-size: auto, auto, 40px 40px, 40px 40px;
+      color: var(--text);
+      font-family: var(--sans);
       margin: 0;
       min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
     }
-    .font-mono { font-family: 'JetBrains Mono', monospace; }
-    .panel {
-      background-color: #15181e;
-      border: 1px solid #262b36;
-      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+
+    .font-mono { font-family: var(--mono); }
+
+    /* Sharp V&W Architectural Panels with Crimson Corner Reticles */
+    .vw-panel {
+      position: relative;
+      background-color: var(--panel);
+      border: 1px solid var(--line);
+      box-shadow: 0 16px 36px -14px rgba(0, 0, 0, 0.78);
     }
+
+    .vw-panel.reticle::before,
+    .vw-panel.reticle::after {
+      content: "";
+      position: absolute;
+      width: 0.75rem;
+      height: 0.75rem;
+      border: 2px solid var(--accent);
+      pointer-events: none;
+    }
+    .vw-panel.reticle::before { top: -1px; left: -1px; border-right: 0; border-bottom: 0; }
+    .vw-panel.reticle::after  { bottom: -1px; right: -1px; border-left: 0; border-top: 0; }
+
+    /* Warm Cream V&W Parchment Score Sheet */
     .paper-sheet {
-      background: linear-gradient(180deg, #faf8f2 0%, #f3efe4 100%);
-      color: #18181b;
-      border: 1px solid #d6d0c2;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,0.9), 0 14px 30px -12px rgba(0,0,0,0.75);
+      background: linear-gradient(180deg, #faf6ed 0%, var(--paper) 100%);
+      color: #1c1917;
+      border: 1px solid var(--paper-edge);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 14px 28px -12px rgba(0, 0, 0, 0.8);
     }
+
+    /* Studio Keybed */
     .keybed-wrap {
-      background: linear-gradient(180deg, #07080a 0%, #101217 100%);
-      border: 1px solid #242832;
+      background: #0a0908;
+      border: 1px solid var(--line2);
       position: relative;
     }
+
     .keybed-felt {
       position: sticky; left: 0; right: 0; top: 0; height: 5px;
-      background: linear-gradient(180deg, #450a0a 0%, #7f1d1d 60%, #2a0404 100%);
+      background: linear-gradient(180deg, var(--accent2) 0%, var(--accent) 55%, #4a0d14 100%);
       z-index: 20; pointer-events: none;
     }
-    .keybed-scroll::-webkit-scrollbar { height: 8px; }
-    .keybed-scroll::-webkit-scrollbar-track { background: #0a0c0f; border-radius: 999px; }
-    .keybed-scroll::-webkit-scrollbar-thumb { background: #2e3442; border-radius: 999px; }
-    .keybed-scroll::-webkit-scrollbar-thumb:hover { background: #f59e0b; }
 
+    .keybed-scroll::-webkit-scrollbar { height: 8px; }
+    .keybed-scroll::-webkit-scrollbar-track { background: #0c0b0a; }
+    .keybed-scroll::-webkit-scrollbar-thumb { background: var(--line2); }
+    .keybed-scroll::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+    /* Warm Cream Ivory Keys & Charcoal Ebony Keys */
     .w-key {
       position: relative; height: 100%;
-      background: linear-gradient(180deg, #dcdad5 0%, #f5f3ee 14%, #f9f8f4 80%, #cbc7be 100%);
-      border-left: 1px solid rgba(255,255,255,0.7);
-      border-right: 1px solid #8e8b84;
-      border-bottom: 6px solid #a8a49c;
-      border-bottom-left-radius: 5px; border-bottom-right-radius: 5px;
+      background: linear-gradient(180deg, #dfd7c6 0%, #f7f2e7 14%, #fcf9f2 82%, #d2c6b0 100%);
+      border-left: 1px solid rgba(255, 255, 255, 0.75);
+      border-right: 1px solid #9c917e;
+      border-bottom: 6px solid #b5a892;
+      border-bottom-left-radius: 3px; border-bottom-right-radius: 3px;
       cursor: pointer; user-select: none;
       transition: transform 0.04s ease, background 0.06s ease;
     }
     .w-key.qwerty-zone {
-      box-shadow: inset 0 -10px 0 rgba(245, 158, 11, 0.16);
+      box-shadow: inset 0 -9px 0 rgba(232, 184, 56, 0.28);
     }
     .w-key.live {
-      background: linear-gradient(180deg, #10b981 0%, #34d399 30%, #059669 100%) !important;
+      background: linear-gradient(180deg, var(--accent2) 0%, var(--accent) 35%, #e85866 100%) !important;
       border-bottom-width: 2px !important;
-      box-shadow: 0 0 20px rgba(16, 185, 129, 0.7) !important;
+      border-bottom-color: #5e1119 !important;
+      box-shadow: 0 0 20px var(--accent-glow) !important;
       transform: translateY(3px);
     }
     .w-key.play {
-      background: linear-gradient(180deg, #f59e0b 0%, #fbbf24 30%, #d97706 100%) !important;
+      background: linear-gradient(180deg, #c99618 0%, var(--amber) 35%, #f4d26b 100%) !important;
       border-bottom-width: 2px !important;
       transform: translateY(3px);
     }
+
     .b-key {
       position: absolute; top: 0; height: 61%;
-      background: linear-gradient(180deg, #1b1d22 0%, #262930 14%, #090a0c 100%);
-      border-left: 2px solid #2e323b; border-right: 2px solid #090a0d;
-      border-bottom: 7px solid #050608;
-      border-bottom-left-radius: 4px; border-bottom-right-radius: 4px;
+      background: linear-gradient(180deg, #24211f 0%, #191715 16%, #0c0b0a 100%);
+      border-left: 2px solid #332e2b; border-right: 2px solid #090807;
+      border-bottom: 7px solid #050504;
+      border-bottom-left-radius: 2px; border-bottom-right-radius: 2px;
       z-index: 10; cursor: pointer; user-select: none;
       transition: transform 0.04s ease, background 0.06s ease;
     }
     .b-key.live {
-      background: linear-gradient(180deg, #059669 0%, #34d399 25%, #065f46 100%) !important;
+      background: linear-gradient(180deg, #991b28 0%, var(--accent) 30%, #6b111a 100%) !important;
       border-bottom-width: 2px !important;
-      box-shadow: 0 0 20px rgba(16, 185, 129, 0.8) !important;
+      box-shadow: 0 0 20px var(--accent-glow) !important;
       transform: translateY(4px); z-index: 16;
     }
     .b-key.play {
-      background: linear-gradient(180deg, #d97706 0%, #fbbf24 25%, #92400e 100%) !important;
+      background: linear-gradient(180deg, #b88614 0%, var(--amber) 30%, #785509 100%) !important;
       border-bottom-width: 2px !important;
       transform: translateY(4px); z-index: 15;
     }
   </style>
 </head>
-<body class="p-3 sm:p-5 flex flex-col items-center">
+<body class="p-3 sm:p-5 flex flex-col items-center justify-between">
 
   <main class="w-full max-w-6xl flex flex-col gap-3.5">
 
-    <!-- HEADER -->
-    <header class="panel rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center font-mono text-xs font-bold text-amber-400">
-          V&amp;W
-        </div>
-        <div>
-          <div class="font-mono text-xs sm:text-sm font-bold tracking-wider text-zinc-100 uppercase">
-            VOLTAGE &amp; WAVE &mdash; 88-KEY MIDI &amp; PIANO PENTAGRAM ENGRAVER
+    <!-- V&W STUDIO HEADER -->
+    <header class="vw-panel px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3.5">
+        <a href="https://voltageandwave.co.uk/" target="_blank" rel="noopener" class="flex items-center gap-3 group" aria-label="Voltage &amp; Wave Studio">
+          <!-- Exact Voltage & Wave Emblem -->
+          <svg class="h-7 w-auto block shrink-0" viewBox="0 0 38 24" aria-hidden="true">
+            <rect x="0" y="0" width="18" height="24" fill="#d93848"/>
+            <path d="M4 5.5L9 18.5L14 5.5" fill="none" stroke="#f7f2e7" stroke-width="2.4" stroke-linecap="square"/>
+            <rect x="18" y="1" width="19" height="22" fill="none" stroke="#d93848" stroke-width="2"/>
+            <path d="M21 12c1.5-5.5 3.2-5.5 4.7 0s3.2 5.5 4.7 0 2.6-4.5 2.6-4.5" fill="none" stroke="#d93848" stroke-width="2.3" stroke-linecap="round"/>
+          </svg>
+          <div class="flex flex-col">
+            <span class="font-mono text-xs sm:text-sm font-bold tracking-[0.15em] text-[#f7f2e7] uppercase group-hover:text-[#d93848] transition-colors">
+              VOLTAGE &amp; WAVE
+            </span>
+            <span class="font-mono text-[10px] text-[#9e9589] tracking-wider uppercase">
+              88-KEY MIDI &amp; PIANO PENTAGRAM ENGRAVER · LONDON
+            </span>
           </div>
-          <div class="font-mono text-[10px] text-zinc-500">
-            FULL CONCERT PIANO RANGE (A0 &ndash; C8) + WEB MIDI + VEXFLOW SCORE
-          </div>
-        </div>
+        </a>
       </div>
 
       <div class="flex items-center gap-2.5">
-        <span id="midi-pill" class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[11px] text-zinc-400">
+        <span id="midi-pill" class="px-2.5 py-1 bg-[#0f0e0d] border border-[#3d3732] font-mono text-[11px] text-[#9e9589] uppercase tracking-wider">
           MIDI: SCANNING...
         </span>
-        <button id="btn-monitor" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/50 text-amber-300 font-mono text-xs font-semibold cursor-pointer">
+        <button id="btn-monitor" type="button" class="px-3 py-1.5 bg-[rgba(217,56,72,0.14)] border border-[rgba(217,56,72,0.52)] text-[#f7f2e7] font-mono text-xs font-bold uppercase tracking-wider cursor-pointer hover:bg-[#d93848] transition">
           SOUND: ON
         </button>
       </div>
     </header>
 
     <!-- 1. TRANSPORT & SCORE CONTROLS -->
-    <section class="panel rounded-xl p-4 flex flex-col gap-3">
+    <section class="vw-panel reticle p-4 flex flex-col gap-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
 
-        <!-- Active Note / Chord Readout + Beat Dots -->
-        <div class="flex items-center gap-3">
-          <div id="live-box" class="min-w-[96px] h-13 py-1.5 px-2.5 rounded-xl bg-[#090a0d] border border-zinc-700 flex flex-col items-center justify-center">
-            <span id="live-note" class="font-mono text-base font-bold text-zinc-500 leading-none">--</span>
-            <span id="live-sub" class="font-mono text-[9px] text-zinc-500 mt-1">READY</span>
+        <!-- Active Note / Chord Readout + Metronome -->
+        <div class="flex items-center gap-3.5">
+          <div id="live-box" class="min-w-[104px] h-13 py-1.5 px-3 bg-[#0f0e0d] border border-[#3d3732] flex flex-col items-center justify-center">
+            <span id="live-note" class="font-mono text-base font-bold text-[#9e9589] leading-none">--</span>
+            <span id="live-sub" class="font-mono text-[9px] text-[#9e9589] uppercase tracking-wider mt-1">READY</span>
           </div>
 
           <div class="flex flex-col gap-1 font-mono text-[10px]">
-            <span class="text-zinc-500">METRONOME</span>
-            <div class="flex items-center gap-2">
-              <div id="beat-dots" class="flex items-center gap-1"></div>
-              <label class="flex items-center gap-1 text-zinc-300 cursor-pointer">
-                <input id="chk-click" type="checkbox" checked class="accent-amber-500" />
+            <span class="text-[#9e9589] uppercase tracking-wider">METRONOME</span>
+            <div class="flex items-center gap-2.5">
+              <div id="beat-dots" class="flex items-center gap-1.5"></div>
+              <label class="flex items-center gap-1.5 text-[#e7e0d2] cursor-pointer">
+                <input id="chk-click" type="checkbox" checked class="accent-[#d93848]" />
                 <span>CLICK</span>
               </label>
             </div>
@@ -146,48 +214,48 @@
 
         <!-- Primary Transport Buttons -->
         <div class="flex items-center gap-2 flex-wrap">
-          <button id="btn-record" type="button" class="px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-mono text-xs sm:text-sm font-bold flex items-center gap-2 shadow-[0_0_20px_rgba(225,29,72,0.35)] transition cursor-pointer">
-            <span id="rec-led" class="w-2.5 h-2.5 rounded-full bg-white"></span>
+          <button id="btn-record" type="button" class="px-5 py-2.5 bg-[#d93848] hover:bg-[#b82837] text-[#f7f2e7] font-mono text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2 shadow-[0_4px_18px_rgba(217,56,72,0.35)] transition cursor-pointer">
+            <span id="rec-led" class="w-2.5 h-2.5 rounded-full bg-[#f7f2e7]"></span>
             <span id="rec-text">RECORD TO SCORE</span>
           </button>
 
-          <button id="btn-play" type="button" class="px-4 py-2.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 border border-emerald-500/50 text-emerald-300 font-mono text-xs sm:text-sm font-bold flex items-center gap-1.5 transition cursor-pointer">
+          <button id="btn-play" type="button" class="px-4 py-2.5 bg-[#1e1b19] hover:border-[#e8b838] border border-[#3d3732] text-[#e8b838] font-mono text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-1.5 transition cursor-pointer">
             <span id="play-icon">&#9654;</span>
             <span id="play-text">PLAY</span>
           </button>
 
-          <button id="btn-undo" type="button" class="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 font-mono text-xs font-semibold transition cursor-pointer">
+          <button id="btn-undo" type="button" class="px-3 py-2.5 bg-[#0f0e0d] hover:border-[#d93848] border border-[#3d3732] text-[#e7e0d2] font-mono text-xs uppercase tracking-wider transition cursor-pointer">
             UNDO
           </button>
 
-          <button id="btn-clear" type="button" class="px-3 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-zinc-200 font-mono text-xs transition cursor-pointer">
+          <button id="btn-clear" type="button" class="px-3 py-2.5 bg-[#0f0e0d] hover:border-[#d93848] border border-[#3d3732] text-[#9e9589] hover:text-[#f7f2e7] font-mono text-xs uppercase tracking-wider transition cursor-pointer">
             CLEAR
           </button>
         </div>
       </div>
 
       <!-- Musical Parameters & Exports -->
-      <div class="flex flex-wrap items-center justify-between gap-2.5 bg-[#0f1115] border border-zinc-800/90 rounded-lg px-3 py-2 font-mono text-xs">
+      <div class="flex flex-wrap items-center justify-between gap-2.5 bg-[#0f0e0d] border border-[#2c2825] px-3 py-2 font-mono text-xs">
         <div class="flex flex-wrap items-center gap-2">
-          <label class="flex items-center gap-1.5 bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1">
-            <span class="text-zinc-500 text-[10px]">BPM</span>
-            <input id="inp-bpm" type="number" min="40" max="240" value="120" class="w-12 bg-transparent text-amber-300 font-bold outline-none" />
+          <label class="flex items-center gap-1.5 bg-[#161413] border border-[#3d3732] px-2.5 py-1">
+            <span class="text-[#9e9589] text-[10px] uppercase">BPM</span>
+            <input id="inp-bpm" type="number" min="40" max="240" value="120" class="w-12 bg-transparent text-[#e8b838] font-bold outline-none" />
           </label>
 
-          <select id="sel-metre" class="bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-zinc-200 font-semibold outline-none cursor-pointer">
+          <select id="sel-metre" class="bg-[#161413] border border-[#3d3732] px-2.5 py-1 text-[#f7f2e7] font-semibold outline-none cursor-pointer">
             <option value="4/4" selected>4/4 Time</option>
             <option value="3/4">3/4 Waltz</option>
             <option value="6/8">6/8 Compound</option>
             <option value="2/4">2/4</option>
           </select>
 
-          <select id="sel-grid" class="bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-sky-300 font-semibold outline-none cursor-pointer">
+          <select id="sel-grid" class="bg-[#161413] border border-[#3d3732] px-2.5 py-1 text-[#e8b838] font-semibold outline-none cursor-pointer">
             <option value="1">Snap: 1/4</option>
             <option value="0.5" selected>Snap: 1/8</option>
             <option value="0.25">Snap: 1/16</option>
           </select>
 
-          <select id="sel-clef" class="bg-zinc-900 border border-zinc-700 rounded-lg px-2.5 py-1 text-emerald-300 font-semibold outline-none cursor-pointer">
+          <select id="sel-clef" class="bg-[#161413] border border-[#3d3732] px-2.5 py-1 text-[#e7e0d2] font-semibold outline-none cursor-pointer">
             <option value="auto" selected>Clef: Auto (Grand / Treble / Bass)</option>
             <option value="grand">Grand Stave (Piano)</option>
             <option value="treble">Treble Clef</option>
@@ -196,67 +264,68 @@
         </div>
 
         <div class="flex items-center gap-2.5 text-[11px]">
-          <button id="btn-demo" type="button" class="text-zinc-400 hover:text-amber-300 underline cursor-pointer">Load Waltz Demo</button>
-          <span class="text-zinc-700">|</span>
-          <button id="btn-svg" type="button" class="text-sky-400 hover:text-sky-300 font-semibold cursor-pointer">Download SVG</button>
-          <span class="text-zinc-700">|</span>
-          <button id="btn-xml" type="button" class="text-amber-400 hover:text-amber-300 font-semibold cursor-pointer">Download MusicXML</button>
+          <button id="btn-demo" type="button" class="text-[#9e9589] hover:text-[#e8b838] underline cursor-pointer">Load Waltz Demo</button>
+          <span class="text-[#3d3732]">|</span>
+          <button id="btn-svg" type="button" class="text-[#e7e0d2] hover:text-[#d93848] font-bold cursor-pointer">Download SVG</button>
+          <span class="text-[#3d3732]">|</span>
+          <button id="btn-xml" type="button" class="text-[#d93848] hover:text-[#f7f2e7] font-bold cursor-pointer">Download MusicXML</button>
         </div>
       </div>
 
-      <div id="status-msg" class="font-mono text-[11px] text-emerald-300/90">
-        Connect a USB MIDI keyboard or play the 88-key piano below. Press RECORD TO SCORE to engrave notes in real time.
+      <div id="status-msg" class="font-mono text-[11px] text-[#9e9589]">
+        Connect a USB MIDI keyboard or play the 88-key concert piano below. Press <strong class="text-[#f7f2e7]">RECORD TO SCORE</strong> to engrave notes in real time.
       </div>
     </section>
 
     <!-- 2. ENGRAVED PENTAGRAM SHEET -->
-    <section class="panel rounded-xl p-4 sm:p-5 flex flex-col gap-3">
-      <div class="flex flex-wrap items-center justify-between gap-2">
+    <section class="vw-panel p-4 sm:p-5 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-[#2c2825] pb-2.5">
         <div class="flex items-center gap-2.5">
-          <input id="inp-title" type="text" value="Studio Sketch" class="bg-transparent border-b border-zinc-800 focus:border-amber-400 text-base sm:text-lg font-bold text-zinc-100 outline-none px-1" />
-          <span id="badge-key" class="px-2.5 py-0.5 rounded bg-sky-500/15 border border-sky-500/35 text-sky-300 font-mono text-xs font-semibold">
+          <input id="inp-title" type="text" value="Studio Sketch" class="bg-transparent border-b border-transparent focus:border-[#d93848] text-base sm:text-lg font-extrabold tracking-tight text-[#f7f2e7] outline-none px-1" />
+          <span id="badge-key" class="px-2.5 py-0.5 bg-[rgba(217,56,72,0.14)] border border-[rgba(217,56,72,0.52)] text-[#d93848] font-mono text-xs font-bold uppercase tracking-wider">
             C Major
           </span>
-          <span id="badge-stats" class="font-mono text-xs text-zinc-400">
+          <span id="badge-stats" class="font-mono text-xs text-[#9e9589]">
             0 Notes
           </span>
         </div>
+        <span class="font-mono text-[10px] uppercase tracking-widest text-[#9e9589]">V&amp;W ENGRAVING SHEET</span>
       </div>
 
       <!-- Captured Note / Chord Pills -->
       <div id="note-strip" class="flex items-center gap-1.5 overflow-x-auto py-1 min-h-[30px] font-mono text-xs">
-        <span class="text-zinc-600 italic text-[11px]">Recorded notes and chords will appear here as you play...</span>
+        <span class="text-[#9e9589] italic text-[11px]">Recorded notes and chords will appear here as you play...</span>
       </div>
 
-      <!-- Engraved Sheet Paper -->
-      <div class="paper-sheet w-full rounded-xl p-3 sm:p-5 overflow-x-auto">
+      <!-- Warm Cream Engraved Sheet Paper -->
+      <div class="paper-sheet w-full p-3 sm:p-5 overflow-x-auto">
         <div id="score-canvas" class="min-w-[680px]"></div>
       </div>
     </section>
 
     <!-- 3. FULL 88-KEY CONCERT PIANO KEYBED (A0 – C8) -->
-    <section class="panel rounded-xl p-3.5 flex flex-col gap-2.5">
+    <section class="vw-panel p-3.5 flex flex-col gap-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2 font-mono text-[11px]">
         <div class="flex items-center gap-1.5 flex-wrap">
-          <span class="text-zinc-400 font-semibold mr-1">JUMP REGISTER:</span>
-          <button type="button" data-jump="21" class="jump-btn px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer">A0 (SUB)</button>
-          <button type="button" data-jump="36" class="jump-btn px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer">C2 (BASS)</button>
-          <button type="button" data-jump="48" class="jump-btn px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer">C3</button>
-          <button type="button" data-jump="60" class="jump-btn px-2 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-amber-300 font-bold cursor-pointer">C4 (MIDDLE C)</button>
-          <button type="button" data-jump="72" class="jump-btn px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer">C5</button>
-          <button type="button" data-jump="84" class="jump-btn px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer">C6</button>
-          <button type="button" data-jump="96" class="jump-btn px-2 py-0.5 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 cursor-pointer">C7–C8</button>
+          <span class="text-[#9e9589] font-bold uppercase tracking-wider mr-1">REGISTER:</span>
+          <button type="button" data-jump="21" class="jump-btn px-2 py-0.5 bg-[#0f0e0d] hover:border-[#d93848] border border-[#3d3732] text-[#e7e0d2] cursor-pointer">A0 (SUB)</button>
+          <button type="button" data-jump="36" class="jump-btn px-2 py-0.5 bg-[#0f0e0d] hover:border-[#d93848] border border-[#3d3732] text-[#e7e0d2] cursor-pointer">C2 (BASS)</button>
+          <button type="button" data-jump="48" class="jump-btn px-2 py-0.5 bg-[#0f0e0d] hover:border-[#d93848] border border-[#3d3732] text-[#e7e0d2] cursor-pointer">C3</button>
+          <button type="button" data-jump="60" class="jump-btn px-2 py-0.5 bg-[rgba(217,56,72,0.16)] hover:bg-[#d93848] border border-[rgba(217,56,72,0.52)] text-[#f7f2e7] font-bold cursor-pointer">C4 (MIDDLE C)</button>
+          <button type="button" data-jump="72" class="jump-btn px-2 py-0.5 bg-[#0f0e0d] hover:border-[#d93848] border border-[#3d3732] text-[#e7e0d2] cursor-pointer">C5</button>
+          <button type="button" data-jump="84" class="jump-btn px-2 py-0.5 bg-[#0f0e0d] hover:border-[#d93848] border border-[#3d3732] text-[#e7e0d2] cursor-pointer">C6</button>
+          <button type="button" data-jump="96" class="jump-btn px-2 py-0.5 bg-[#0f0e0d] hover:border-[#d93848] border border-[#3d3732] text-[#e7e0d2] cursor-pointer">C7–C8</button>
         </div>
 
-        <div class="flex items-center gap-2 text-[10px] text-zinc-400">
-          <span>QWERTY OCTAVE:</span>
-          <button id="btn-oct-down" type="button" class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 hover:border-amber-400 text-zinc-200 font-bold cursor-pointer">[Z] -1</button>
-          <span id="qwerty-oct-label" class="text-amber-300 font-bold">C4–C5</span>
-          <button id="btn-oct-up" type="button" class="px-2 py-0.5 rounded bg-zinc-900 border border-zinc-700 hover:border-amber-400 text-zinc-200 font-bold cursor-pointer">[X] +1</button>
+        <div class="flex items-center gap-2 text-[10px] text-[#9e9589]">
+          <span class="uppercase tracking-wider">QWERTY OCTAVE:</span>
+          <button id="btn-oct-down" type="button" class="px-2 py-0.5 bg-[#0f0e0d] border border-[#3d3732] hover:border-[#e8b838] text-[#e7e0d2] font-bold cursor-pointer">[Z] -1</button>
+          <span id="qwerty-oct-label" class="text-[#e8b838] font-bold">C4–C5</span>
+          <button id="btn-oct-up" type="button" class="px-2 py-0.5 bg-[#0f0e0d] border border-[#3d3732] hover:border-[#e8b838] text-[#e7e0d2] font-bold cursor-pointer">[X] +1</button>
         </div>
       </div>
 
-      <div class="keybed-wrap w-full rounded-xl overflow-hidden">
+      <div class="keybed-wrap w-full overflow-hidden">
         <div id="keyboard-scroll" class="keybed-scroll w-full h-36 sm:h-44 overflow-x-auto overflow-y-hidden relative">
           <div class="keybed-felt"></div>
           <!-- 52 white keys * 34px = 1768px wide full 88-key piano -->
@@ -267,7 +336,25 @@
 
   </main>
 
+  <!-- VOLTAGE & WAVE STUDIO FOOTER -->
+  <footer class="w-full max-w-6xl mt-6 pt-4 pb-2 border-t border-[#2c2825] font-mono text-[11px] text-[#9e9589] flex flex-wrap gap-3 justify-between items-center">
+    <div class="flex flex-wrap items-center gap-2">
+      <a href="https://voltageandwave.co.uk/" target="_blank" rel="noopener" class="text-[#f7f2e7] font-bold hover:text-[#d93848] transition-colors">Voltage &amp; Wave Studio</a>
+      <span>|</span>
+      <a href="mailto:patch@voltageandwave.co.uk" class="hover:text-[#d93848] transition-colors">patch@voltageandwave.co.uk</a>
+      <span>|</span>
+      <a href="https://github.com/josev2046/v-w-web-audio-tools" target="_blank" rel="noopener" class="hover:text-[#d93848] transition-colors">Web Audio Tools</a>
+      <span>|</span>
+      <a href="https://reverb.com/uk/shop/voltageandwave" target="_blank" rel="noopener" class="hover:text-[#d93848] transition-colors">Reverb shop</a>
+    </div>
+    <div>
+      &copy; <span id="year">2026</span> Voltage &amp; Wave &amp; Jos&eacute; Vel&aacute;zquez. All rights reserved.
+    </div>
+  </footer>
+
   <script>
+    document.getElementById('year').textContent = new Date().getFullYear();
+
     // =========================================================================
     // 1. PITCH & THEORY UTILITIES
     // =========================================================================
@@ -504,18 +591,18 @@
 
       const strip = document.getElementById('note-strip');
       if (state.events.length === 0) {
-        strip.innerHTML = `<span class="text-zinc-600 italic text-[11px]">Recorded notes and chords will appear here as you play...</span>`;
+        strip.innerHTML = `<span class="text-[#9e9589] italic text-[11px]">Recorded notes and chords will appear here as you play...</span>`;
       } else {
         strip.innerHTML = state.events.map((ev, i) => {
           const lbl = ev.midis.map(m => midiLabel(m, key.flats)).join('+');
-          return `<span class="px-2 py-0.5 rounded bg-amber-500/15 border border-amber-500/40 text-amber-300 font-bold shrink-0">${i + 1}. ${lbl}</span>`;
+          return `<span class="px-2 py-0.5 bg-[rgba(217,56,72,0.14)] border border-[rgba(217,56,72,0.52)] text-[#f7f2e7] font-bold shrink-0">${i + 1}. ${lbl}</span>`;
         }).join('');
       }
 
       const host = document.getElementById('score-canvas');
       host.innerHTML = '';
       if (typeof Vex === 'undefined' || !Vex.Flow) {
-        host.innerHTML = `<div class="p-4 font-mono text-xs text-rose-700">VexFlow CDN offline — check internet connection.</div>`;
+        host.innerHTML = `<div class="p-4 font-mono text-xs text-[#d93848]">VexFlow CDN offline — check internet connection.</div>`;
         return;
       }
 
@@ -659,14 +746,14 @@
       const held = Array.from(sound.voices.keys()).sort((a, b) => a - b);
 
       if (held.length === 0) {
-        box.className = 'min-w-[96px] h-13 py-1.5 px-2.5 rounded-xl bg-[#090a0d] border border-zinc-700 flex flex-col items-center justify-center';
+        box.className = 'min-w-[104px] h-13 py-1.5 px-3 bg-[#0f0e0d] border border-[#3d3732] flex flex-col items-center justify-center';
         lbl.textContent = '--';
-        lbl.className = 'font-mono text-base font-bold text-zinc-500 leading-none';
+        lbl.className = 'font-mono text-base font-bold text-[#9e9589] leading-none';
         sub.textContent = state.recording ? 'RECORDING' : 'READY';
       } else {
-        box.className = 'min-w-[96px] h-13 py-1.5 px-2.5 rounded-xl bg-[#090a0d] border border-emerald-500 shadow-[0_0_16px_rgba(16,185,129,0.25)] flex flex-col items-center justify-center';
+        box.className = 'min-w-[104px] h-13 py-1.5 px-3 bg-[#0f0e0d] border border-[#d93848] shadow-[0_0_16px_rgba(217,56,72,0.3)] flex flex-col items-center justify-center';
         lbl.textContent = held.map(m => midiLabel(m)).join(' + ');
-        lbl.className = 'font-mono text-base font-bold text-emerald-300 leading-none';
+        lbl.className = 'font-mono text-base font-bold text-[#d93848] leading-none';
         sub.textContent = held.length > 1 ? `${held.length}-NOTE CHORD` : `${Math.round(midiToHz(held[0]))} Hz`;
       }
     }
@@ -722,7 +809,7 @@
       const m = getMetre();
       const box = document.getElementById('beat-dots');
       box.innerHTML = Array.from({ length: m.num }, (_, i) =>
-        `<span data-dot="${i}" class="w-2.5 h-2.5 rounded-full bg-zinc-800 border border-zinc-700 inline-block"></span>`
+        `<span data-dot="${i}" class="w-2.5 h-2.5 bg-[#0f0e0d] border border-[#3d3732] inline-block"></span>`
       ).join('');
     }
 
@@ -730,8 +817,8 @@
       document.querySelectorAll('[data-dot]').forEach(el => {
         const i = Number(el.getAttribute('data-dot'));
         el.className = i === idx
-          ? (i === 0 ? 'w-2.5 h-2.5 rounded-full bg-amber-400 inline-block' : 'w-2.5 h-2.5 rounded-full bg-emerald-400 inline-block')
-          : 'w-2.5 h-2.5 rounded-full bg-zinc-800 border border-zinc-700 inline-block';
+          ? (i === 0 ? 'w-2.5 h-2.5 bg-[#d93848] inline-block' : 'w-2.5 h-2.5 bg-[#e8b838] inline-block')
+          : 'w-2.5 h-2.5 bg-[#0f0e0d] border border-[#3d3732] inline-block';
       });
     }
 
@@ -748,10 +835,10 @@
         renderBeatDots();
         updateLiveReadout();
 
-        btn.className = 'px-5 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-mono text-xs sm:text-sm font-bold flex items-center gap-2 shadow-[0_0_20px_rgba(225,29,72,0.35)] transition cursor-pointer';
-        led.className = 'w-2.5 h-2.5 rounded-full bg-white';
+        btn.className = 'px-5 py-2.5 bg-[#d93848] hover:bg-[#b82837] text-[#f7f2e7] font-mono text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2 shadow-[0_4px_18px_rgba(217,56,72,0.35)] transition cursor-pointer';
+        led.className = 'w-2.5 h-2.5 rounded-full bg-[#f7f2e7]';
         txt.textContent = 'RECORD TO SCORE';
-        msg.textContent = 'Recording stopped — press PLAY to listen or download MusicXML.';
+        msg.textContent = 'Recording stopped — press PLAY to listen or Download MusicXML.';
         renderAll();
         return;
       }
@@ -766,8 +853,8 @@
       updateLiveReadout();
       renderAll();
 
-      btn.className = 'px-5 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-mono text-xs sm:text-sm font-bold flex items-center gap-2 shadow-[0_0_20px_rgba(245,158,11,0.45)] transition cursor-pointer';
-      led.className = 'w-2.5 h-2.5 rounded-full bg-rose-600 animate-ping';
+      btn.className = 'px-5 py-2.5 bg-[#e8b838] hover:bg-[#f4d26b] text-[#1c1917] font-mono text-xs sm:text-sm font-bold uppercase tracking-wider flex items-center gap-2 shadow-[0_4px_18px_rgba(232,184,56,0.4)] transition cursor-pointer';
+      led.className = 'w-2.5 h-2.5 rounded-full bg-[#d93848] animate-ping';
       txt.textContent = 'STOP RECORDING';
       msg.textContent = 'RECORDING LIVE — play your MIDI controller or the 88-key piano below...';
 
@@ -843,10 +930,10 @@
           const ins = Array.from(access.inputs.values());
           if (!ins.length) {
             pill.textContent = 'MIDI: NO DEVICE';
-            pill.className = 'px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700 font-mono text-[11px] text-zinc-400';
+            pill.className = 'px-2.5 py-1 bg-[#0f0e0d] border border-[#3d3732] font-mono text-[11px] text-[#9e9589] uppercase tracking-wider';
           } else {
             pill.textContent = `MIDI: ${ins[0].name}`;
-            pill.className = 'px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/40 font-mono text-[11px] text-emerald-300 font-semibold';
+            pill.className = 'px-2.5 py-1 bg-[rgba(217,56,72,0.14)] border border-[rgba(217,56,72,0.52)] font-mono text-[11px] text-[#f7f2e7] font-bold uppercase tracking-wider';
           }
           ins.forEach(inp => {
             inp.onmidimessage = e => {
@@ -869,14 +956,14 @@
       const min = 21, max = 108; // Full 88-key piano: A0 (21) to C8 (108)
       const whites = [];
       for (let m = min; m <= max; m++) if (!isBlack(m)) whites.push(m);
-      const wPct = 100 / whites.length; // 52 white keys
+      const wPct = 100 / whites.length;
 
       let html = `<div class="relative w-full h-full flex">`;
       whites.forEach(m => {
         const isC = m % 12 === 0;
         const isA0 = m === 21;
         const tag = (isC || isA0)
-          ? `<span class="font-mono text-[10px] font-bold ${m === 60 ? 'text-amber-700' : 'text-zinc-500'}">${midiLabel(m)}</span>`
+          ? `<span class="font-mono text-[10px] font-bold ${m === 60 ? 'text-[#d93848]' : 'text-[#57534e]'}">${midiLabel(m)}</span>`
           : '';
         html += `<div data-midi="${m}" style="width:${wPct}%" class="w-key flex flex-col items-center justify-end pb-2">${tag}</div>`;
       });
@@ -923,12 +1010,11 @@
       scrollToMidi(state.qwertyBaseMidi, true);
     }
 
-    // Computer QWERTY intervals relative to state.qwertyBaseMidi
     const QWERTY_OFFSETS = {
       KeyA: 0, KeyW: 1, KeyS: 2, KeyE: 3, KeyD: 4, KeyF: 5,
       KeyT: 6, KeyG: 7, KeyY: 8, KeyH: 9, KeyU: 10, KeyJ: 11, KeyK: 12
     };
-    const downKeys = new Map(); // code -> playedMidi
+    const downKeys = new Map();
 
     window.addEventListener('keydown', e => {
       if (['INPUT', 'SELECT'].includes(document.activeElement.tagName) || e.repeat) return;
@@ -968,10 +1054,10 @@
       if (sound.enabled) {
         await sound.boot();
         b.textContent = 'SOUND: ON';
-        b.className = 'px-3 py-1.5 rounded-lg bg-amber-500/15 border border-amber-500/50 text-amber-300 font-mono text-xs font-semibold cursor-pointer';
+        b.className = 'px-3 py-1.5 bg-[rgba(217,56,72,0.14)] border border-[rgba(217,56,72,0.52)] text-[#f7f2e7] font-mono text-xs font-bold uppercase tracking-wider cursor-pointer hover:bg-[#d93848] transition';
       } else {
         b.textContent = 'SOUND: OFF';
-        b.className = 'px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-700 text-zinc-400 font-mono text-xs font-semibold cursor-pointer';
+        b.className = 'px-3 py-1.5 bg-[#0f0e0d] border border-[#3d3732] text-[#9e9589] font-mono text-xs font-bold uppercase tracking-wider cursor-pointer transition';
       }
     });
 
@@ -999,16 +1085,16 @@
       document.getElementById('inp-title').value = 'Pris dans les flammes — Grand Stave Demo';
       renderBeatDots();
       state.events = [
-        { startBeat: 0, durBeats: 3, midis: [45, 52] },     // A2 + E3 bass
-        { startBeat: 0, durBeats: 2, midis: [69] },         // A4 melody
-        { startBeat: 2, durBeats: 1, midis: [72] },         // C5
-        { startBeat: 3, durBeats: 3, midis: [50, 57] },     // D3 + A3 bass
-        { startBeat: 3, durBeats: 1.5, midis: [71] },       // B4
-        { startBeat: 4.5, durBeats: 1.5, midis: [69] },     // A4
-        { startBeat: 6, durBeats: 3, midis: [40, 52] },     // E2 + E3 bass
-        { startBeat: 6, durBeats: 2, midis: [68] },         // G#4
-        { startBeat: 8, durBeats: 1, midis: [69] },         // A4
-        { startBeat: 9, durBeats: 3, midis: [45, 57, 64, 69] } // Full Am grand chord
+        { startBeat: 0, durBeats: 3, midis: [45, 52] },
+        { startBeat: 0, durBeats: 2, midis: [69] },
+        { startBeat: 2, durBeats: 1, midis: [72] },
+        { startBeat: 3, durBeats: 3, midis: [50, 57] },
+        { startBeat: 3, durBeats: 1.5, midis: [71] },
+        { startBeat: 4.5, durBeats: 1.5, midis: [69] },
+        { startBeat: 6, durBeats: 3, midis: [40, 52] },
+        { startBeat: 6, durBeats: 2, midis: [68] },
+        { startBeat: 8, durBeats: 1, midis: [69] },
+        { startBeat: 9, durBeats: 3, midis: [45, 57, 64, 69] }
       ];
       renderAll();
     });
@@ -1022,12 +1108,12 @@
       const blob = new Blob([new XMLSerializer().serializeToString(svg)], { type: 'image/svg+xml' });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob);
-      a.download = 'score.svg';
+      a.download = 'voltage_and_wave_score.svg';
       a.click();
     });
 
     document.getElementById('btn-xml').addEventListener('click', () => {
-      const title = document.getElementById('inp-title').value || 'Score';
+      const title = document.getElementById('inp-title').value || 'Voltage & Wave Score';
       const metre = getMetre();
       const div = 4;
       const barLen = metre.barBeats;
@@ -1059,10 +1145,10 @@
         if (cur < s1 - 1e-6) xmlBody += `<note><rest/><duration>${Math.max(1, Math.round((s1 - cur) * div))}</duration><type>quarter</type></note>`;
         xmlBody += `</measure>`;
       }
-      const xml = `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>${title}</work-title></work><part-list><score-part id="P1"><part-name>Piano / Synth</part-name></score-part></part-list><part id="P1">${xmlBody}</part></score-partwise>`;
+      const xml = `<?xml version="1.0" encoding="UTF-8"?><score-partwise version="3.1"><work><work-title>${title}</work-title></work><part-list><score-part id="P1"><part-name>Voltage &amp; Wave Studio</part-name></score-part></part-list><part id="P1">${xmlBody}</part></score-partwise>`;
       const a = document.createElement('a');
       a.href = URL.createObjectURL(new Blob([xml], { type: 'application/xml' }));
-      a.download = 'score.musicxml';
+      a.download = 'voltage_and_wave_score.musicxml';
       a.click();
     });
 
@@ -1071,7 +1157,6 @@
       buildFull88Keyboard();
       setupMIDI();
       renderAll();
-      // Centre keyboard on Middle C (MIDI 60) on load
       scrollToMidi(60, false);
     });
   </script>
