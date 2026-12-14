@@ -1,0 +1,1542 @@
+<!DOCTYPE html>
+<html lang="en-GB" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Voltage &amp; Wave — MIDI, Tab Audio &amp; Mic-to-Pentagram Transcriber</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/vexflow@4.2.2/build/cjs/vexflow.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-canvas: #0d0f12;
+      --bg-surface: #15181e;
+      --bg-elevated: #1c2028;
+      --border-subtle: #262b36;
+      --accent-amber: #f59e0b;
+      --accent-amber-bright: #fbbf24;
+      --accent-emerald: #10b981;
+      --accent-rose: #f43f5e;
+      --accent-sky: #38bdf8;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: var(--bg-canvas);
+      color: #e4e4e7;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      margin: 0;
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    .font-mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .card-surface {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.65);
+    }
+
+    /* Engraved Pentagram Paper Sheet */
+    .score-sheet-paper {
+      background: linear-gradient(180deg, #faf8f2 0%, #f4f1e8 100%);
+      color: #18181b;
+      border: 1px solid #d6d0c2;
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.9),
+        0 14px 32px -12px rgba(0, 0, 0, 0.75);
+    }
+
+    /* Studio Piano Keybed */
+    .piano-keybed-chassis {
+      background: linear-gradient(180deg, #07080a 0%, #101217 100%);
+      border: 1px solid #242832;
+      box-shadow:
+        inset 0 6px 14px rgba(0, 0, 0, 0.9),
+        0 14px 30px -10px rgba(0, 0, 0, 0.8);
+      position: relative;
+    }
+
+    .piano-keybed-felt {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 5px;
+      background: linear-gradient(180deg, #450a0a 0%, #7f1d1d 55%, #2a0404 100%);
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.85);
+      z-index: 20;
+      pointer-events: none;
+    }
+
+    .snap-white-key {
+      position: relative;
+      height: 100%;
+      background: linear-gradient(180deg, #dcdad5 0%, #f5f3ee 14%, #f9f8f4 78%, #e5e2db 94%, #cbc7be 100%);
+      border-left: 1px solid rgba(255, 255, 255, 0.7);
+      border-right: 1px solid #8e8b84;
+      border-bottom: 6px solid #a8a49c;
+      border-bottom-left-radius: 5px;
+      border-bottom-right-radius: 5px;
+      box-shadow:
+        inset 0 4px 6px rgba(0, 0, 0, 0.22),
+        inset 0 -2px 3px rgba(255, 255, 255, 0.6),
+        0 3px 5px rgba(0, 0, 0, 0.45);
+      transform-origin: top center;
+      transition: transform 0.05s ease, background 0.08s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .snap-white-key.active-step {
+      background: linear-gradient(180deg, #f59e0b 0%, #fbbf24 25%, #fcd34d 85%, #d97706 100%) !important;
+      border-bottom-width: 2px !important;
+      border-bottom-color: #78350f !important;
+      box-shadow: 0 0 22px rgba(245, 158, 11, 0.65) !important;
+      transform: translateY(3px) scaleY(0.992);
+      z-index: 5;
+    }
+
+    .snap-white-key.live-input-note {
+      background: linear-gradient(180deg, #10b981 0%, #34d399 25%, #6ee7b7 85%, #059669 100%) !important;
+      border-bottom-width: 2px !important;
+      border-bottom-color: #064e3b !important;
+      box-shadow: 0 0 22px rgba(16, 185, 129, 0.7) !important;
+      transform: translateY(3px) scaleY(0.992);
+      z-index: 6;
+    }
+
+    .snap-black-key {
+      position: absolute;
+      top: 0;
+      height: 61%;
+      background: linear-gradient(180deg, #1b1d22 0%, #262930 12%, #14161a 78%, #090a0c 100%);
+      border-left: 2px solid #2e323b;
+      border-right: 2px solid #090a0d;
+      border-bottom: 7px solid #050608;
+      border-bottom-left-radius: 4px;
+      border-bottom-right-radius: 4px;
+      box-shadow:
+        -2px 5px 7px rgba(0, 0, 0, 0.65),
+        2px 5px 7px rgba(0, 0, 0, 0.65),
+        inset 0 1px 1px rgba(255, 255, 255, 0.16);
+      z-index: 10;
+      transform-origin: top center;
+      transition: transform 0.05s ease, background 0.08s ease;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .snap-black-key.active-step {
+      background: linear-gradient(180deg, #d97706 0%, #fbbf24 22%, #f59e0b 82%, #92400e 100%) !important;
+      border-bottom-width: 2px !important;
+      box-shadow: 0 0 20px rgba(251, 191, 36, 0.75) !important;
+      transform: translateY(4px);
+      z-index: 15;
+    }
+
+    .snap-black-key.live-input-note {
+      background: linear-gradient(180deg, #059669 0%, #34d399 22%, #10b981 82%, #065f46 100%) !important;
+      border-bottom-width: 2px !important;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.8) !important;
+      transform: translateY(4px);
+      z-index: 16;
+    }
+  </style>
+</head>
+<body class="p-3 sm:p-5 md:p-6 flex flex-col items-center justify-between">
+
+  <main class="w-full max-w-6xl flex flex-col gap-3.5">
+
+    <!-- 0. TOP HEADER -->
+    <header class="card-surface rounded-xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <a href="https://voltageandwave.co.uk" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2.5 group">
+          <div class="w-8 h-8 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center font-mono text-xs font-bold text-amber-400 group-hover:bg-amber-500/25 transition">
+            V&amp;W
+          </div>
+          <div class="flex flex-col">
+            <span class="font-mono text-xs sm:text-sm font-bold tracking-wider text-zinc-100 uppercase">
+              VOLTAGE &amp; WAVE
+            </span>
+            <span class="font-mono text-[10px] text-zinc-500 tracking-wide">
+              MIDI, TAB AUDIO &amp; MIC-TO-PENTAGRAM ENGRAVER
+            </span>
+          </div>
+        </a>
+      </div>
+
+      <div class="flex items-center gap-3 flex-wrap">
+        <!-- Web MIDI Status Pill -->
+        <div id="midi-badge" class="px-2.5 py-1 rounded-lg bg-zinc-900 border border-zinc-700/90 flex items-center gap-2 font-mono text-[11px]">
+          <span id="midi-led" class="w-2 h-2 rounded-full bg-zinc-500"></span>
+          <span id="midi-device-label" class="text-zinc-400">MIDI: SCANNING...</span>
+        </div>
+
+        <button id="btn-toggle-tone" type="button" class="px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/50 text-amber-300 font-mono text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer">
+          <span id="tone-led" class="w-2 h-2 rounded-full bg-amber-400"></span>
+          <span id="tone-label">SYNTH MONITOR: ON</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- 1. TRANSPORT, METRONOME, INPUT & QUANTISATION CONSOLE -->
+    <section class="card-surface rounded-xl p-3.5 sm:p-4 flex flex-col gap-3 border-amber-500/25">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Live Note Readout + Signal Meter + Core Settings -->
+        <div class="flex items-center gap-3 flex-wrap">
+          <div id="live-note-box" class="w-24 h-14 rounded-xl bg-[#0b0d10] border border-zinc-700/90 flex flex-col items-center justify-center shrink-0 transition-colors px-1.5">
+            <span id="live-note-name" class="font-mono text-lg font-bold text-zinc-500 leading-none truncate max-w-full">--</span>
+            <span id="live-source-tag" class="font-mono text-[9px] text-zinc-500 mt-1">IDLE</span>
+            <div class="w-full h-1 bg-zinc-900 rounded-full overflow-hidden mt-1">
+              <div id="audio-level-bar" style="width: 0%;" class="h-full bg-emerald-400 transition-[width] duration-75"></div>
+            </div>
+          </div>
+
+          <!-- Tempo, Time Signature, Quantise & Clef Controls -->
+          <div class="flex flex-wrap items-center gap-2 font-mono text-xs">
+            <div class="flex flex-col gap-1">
+              <label for="input-bpm" class="text-[10px] text-zinc-500">TEMPO (BPM)</label>
+              <input id="input-bpm" type="number" min="40" max="240" value="144" class="w-20 bg-[#0b0d10] border border-zinc-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-amber-300 font-bold outline-none" />
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="select-timesig" class="text-[10px] text-zinc-500">METRE</label>
+              <select id="select-timesig" class="bg-[#0b0d10] border border-zinc-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-zinc-200 font-semibold outline-none cursor-pointer">
+                <option value="4/4">4/4</option>
+                <option value="3/4" selected>3/4 (Waltz)</option>
+                <option value="6/8">6/8 (Compound)</option>
+                <option value="2/4">2/4</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="select-quantize" class="text-[10px] text-zinc-500">QUANTISE GRID</label>
+              <select id="select-quantize" class="bg-[#0b0d10] border border-zinc-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-sky-300 font-semibold outline-none cursor-pointer">
+                <option value="1">1/4 Note (Quarter)</option>
+                <option value="0.5">1/8 Note (Eighth)</option>
+                <option value="0.25" selected>1/16 Note (Sixteenth)</option>
+              </select>
+            </div>
+
+            <div class="flex flex-col gap-1">
+              <label for="select-clef" class="text-[10px] text-zinc-500">CLEF / STAVE</label>
+              <select id="select-clef" class="bg-[#0b0d10] border border-zinc-700 focus:border-amber-400 rounded-lg px-2.5 py-1.5 text-emerald-300 font-semibold outline-none cursor-pointer">
+                <option value="auto" selected>AUTO (TREBLE / BASS)</option>
+                <option value="treble">TREBLE CLEF</option>
+                <option value="bass">BASS CLEF</option>
+                <option value="grand">GRAND STAVE (PIANO)</option>
+              </select>
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Transport & Capture Buttons -->
+        <div class="flex items-center gap-2 flex-wrap">
+          <button id="btn-record-midi" type="button" class="px-3.5 py-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/60 text-rose-200 font-mono text-xs font-bold flex items-center gap-2 transition cursor-pointer">
+            <span id="rec-dot" class="w-2.5 h-2.5 rounded-full bg-rose-500"></span>
+            <span id="rec-label">REC MIDI / KEYS</span>
+          </button>
+
+          <button id="btn-record-tab" type="button" class="px-3.5 py-2.5 rounded-lg bg-sky-500/20 hover:bg-sky-500/30 border border-sky-500/60 text-sky-200 font-mono text-xs font-bold flex items-center gap-1.5 transition cursor-pointer" title="Capture digital audio directly from another browser tab (e.g. Score Reader) without speaker bleed">
+            <span id="tab-dot" class="w-2 h-2 rounded-full bg-sky-400"></span>
+            <span id="tab-label">REC BROWSER TAB</span>
+          </button>
+
+          <button id="btn-record-mic" type="button" class="px-3.5 py-2.5 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-500/50 text-emerald-300 font-mono text-xs font-bold flex items-center gap-1.5 transition cursor-pointer" title="Capture monophonic instrument or whistle via physical microphone">
+            <span id="mic-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
+            <span id="mic-label">REC MIC</span>
+          </button>
+
+          <button id="btn-play-score" type="button" class="px-3.5 py-2.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-mono text-xs font-bold flex items-center gap-1.5 transition cursor-pointer">
+            <span id="play-icon">&#9654;</span>
+            <span id="play-label">PLAY SCORE</span>
+          </button>
+
+          <button id="btn-clear-score" type="button" class="px-3 py-2.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-400 hover:text-zinc-200 font-mono text-xs transition cursor-pointer">
+            CLEAR
+          </button>
+        </div>
+      </div>
+
+      <!-- Second Row: Beat Counter Strip, Mic Device Picker, Count-In & Export -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5 bg-[#0f1115] border border-zinc-800/90 rounded-lg px-3 py-2 font-mono text-[11px]">
+        <div class="flex items-center gap-3 flex-wrap">
+          <!-- Visual Beat Indicators -->
+          <div class="flex items-center gap-1.5">
+            <span class="text-zinc-500 text-[10px]">BEAT:</span>
+            <div id="beat-leds" class="flex items-center gap-1"></div>
+          </div>
+
+          <!-- Audio Input Device Selector -->
+          <div class="flex items-center gap-1.5">
+            <label for="select-mic-device" class="text-zinc-500">MIC INPUT:</label>
+            <select id="select-mic-device" class="max-w-[175px] bg-zinc-900 border border-zinc-700 rounded px-2 py-0.5 text-emerald-300 outline-none cursor-pointer truncate">
+              <option value="">Default Microphone</option>
+            </select>
+          </div>
+
+          <label class="flex items-center gap-1.5 text-zinc-300 cursor-pointer select-none">
+            <input id="chk-click" type="checkbox" checked class="accent-amber-500 rounded cursor-pointer" />
+            <span>CLICK</span>
+          </label>
+
+          <label class="flex items-center gap-1.5 text-zinc-300 cursor-pointer select-none">
+            <input id="chk-countin" type="checkbox" checked class="accent-amber-500 rounded cursor-pointer" />
+            <span>1-BAR COUNT-IN</span>
+          </label>
+
+          <div class="flex items-center gap-1">
+            <label for="select-octave" class="text-zinc-500">SHIFT:</label>
+            <select id="select-octave" class="bg-zinc-900 border border-zinc-700 rounded px-1.5 py-0.5 text-zinc-200 outline-none cursor-pointer">
+              <option value="12">+1 OCT</option>
+              <option value="0" selected>0 OCT</option>
+              <option value="-12">-1 OCT</option>
+              <option value="-24">-2 OCT</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Export Controls -->
+        <div class="flex items-center gap-2">
+          <button id="btn-load-demo" type="button" class="px-2.5 py-1 rounded bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-zinc-300 text-[10px] font-semibold transition cursor-pointer">
+            LOAD WALTZ DEMO
+          </button>
+          <button id="btn-export-svg" type="button" class="px-2.5 py-1 rounded bg-sky-500/15 hover:bg-sky-500/25 border border-sky-500/40 text-sky-300 text-[10px] font-bold transition cursor-pointer">
+            EXPORT SVG
+          </button>
+          <button id="btn-export-xml" type="button" class="px-2.5 py-1 rounded bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 text-amber-300 text-[10px] font-bold transition cursor-pointer">
+            EXPORT MUSICXML
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. ENGRAVED PENTAGRAM SHEET VIEWPORT -->
+    <section class="card-surface rounded-xl p-4 sm:p-5 flex flex-col gap-3">
+      <div class="flex flex-wrap items-center justify-between gap-2 border-b border-zinc-800/90 pb-2.5">
+        <div class="flex flex-wrap items-center gap-2.5">
+          <input id="input-score-title" type="text" value="Untitled Studio Transcription" class="bg-transparent border-b border-transparent hover:border-zinc-700 focus:border-amber-400 text-base sm:text-lg font-bold text-zinc-100 outline-none px-1" />
+          <span id="badge-key-sig" class="px-2.5 py-0.5 rounded-md bg-sky-500/15 border border-sky-500/35 text-sky-300 font-mono text-xs font-semibold">
+            A Minor
+          </span>
+          <span id="badge-bar-count" class="font-mono text-xs text-zinc-400">
+            4 BARS &middot; 9 NOTES
+          </span>
+        </div>
+
+        <span id="transcriber-status" class="font-mono text-[11px] text-amber-300/90">
+          Use REC BROWSER TAB to capture another tab's audio, or connect USB MIDI / Mic.
+        </span>
+      </div>
+
+      <!-- Crisp Cream Engraved Music Paper -->
+      <div class="score-sheet-paper w-full rounded-xl p-3 sm:p-5 overflow-x-auto">
+        <div id="vexflow-output" class="min-w-[680px]"></div>
+      </div>
+    </section>
+
+    <!-- 3. INTERACTIVE STUDIO KEYBOARD (CLICKABLE OR MIDI-DRIVEN) -->
+    <section class="card-surface rounded-xl p-4 flex flex-col gap-2.5">
+      <div class="flex items-center justify-between font-mono text-[11px]">
+        <span class="text-zinc-400 font-semibold">STUDIO MONITOR KEYBOARD (C2 – C6 &middot; CLICK OR PLAY MIDI)</span>
+        <span class="text-zinc-500">COMPUTER KEYS: [A W S E D F T G Y H U J K]</span>
+      </div>
+
+      <div class="piano-keybed-chassis w-full h-36 sm:h-44 rounded-xl pt-1.5 px-1.5 pb-2">
+        <div class="piano-keybed-felt rounded-t-xl"></div>
+        <div id="studio-keyboard" class="relative w-full h-full rounded-b-lg overflow-hidden"></div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="w-full px-2 py-2 flex flex-wrap items-center justify-between gap-2 font-mono text-[11px] text-zinc-500">
+      <span>&copy; 2026 <a href="https://voltageandwave.co.uk" target="_blank" rel="noopener noreferrer" class="text-zinc-300 hover:text-amber-300 transition">Voltage &amp; Wave</a> &amp; <span class="text-zinc-300">Jos&eacute; Vel&aacute;zquez</span>.</span>
+      <span>WEB MIDI + TAB AUDIO LOOPBACK + YIN PITCH + VEXFLOW</span>
+    </footer>
+
+  </main>
+
+  <script>
+    // =========================================================================
+    // 1. MUSIC THEORY, KEY SIGNATURES & PITCH HELPERS
+    // =========================================================================
+    const SHARP_NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const FLAT_NAMES  = ['C', 'Db', 'D', 'Eb', 'E', 'F', 'Gb', 'G', 'Ab', 'A', 'Bb', 'B'];
+    const BLACK_PCS   = new Set([1, 3, 6, 8, 10]);
+
+    const KEY_SIG_MAP = {
+      'C Major':  { vex: 'C',  preferFlats: false },
+      'A Minor':  { vex: 'Am', preferFlats: false },
+      'G Major':  { vex: 'G',  preferFlats: false },
+      'E Minor':  { vex: 'Em', preferFlats: false },
+      'D Major':  { vex: 'D',  preferFlats: false },
+      'B Minor':  { vex: 'Bm', preferFlats: false },
+      'A Major':  { vex: 'A',  preferFlats: false },
+      'F# Minor': { vex: 'F#m',preferFlats: false },
+      'E Major':  { vex: 'E',  preferFlats: false },
+      'C# Minor': { vex: 'C#m',preferFlats: false },
+      'F Major':  { vex: 'F',  preferFlats: true  },
+      'D Minor':  { vex: 'Dm', preferFlats: true  },
+      'Bb Major': { vex: 'Bb', preferFlats: true  },
+      'G Minor':  { vex: 'Gm', preferFlats: true  },
+      'Eb Major': { vex: 'Eb', preferFlats: true  },
+      'C Minor':  { vex: 'Cm', preferFlats: true  }
+    };
+
+    function isBlackKey(midi) {
+      return BLACK_PCS.has(((midi % 12) + 12) % 12);
+    }
+
+    function midiToFreq(midi) {
+      return 440 * Math.pow(2, (midi - 69) / 12);
+    }
+
+    function midiToNoteLabel(midi, preferFlats = false) {
+      const pc = ((midi % 12) + 12) % 12;
+      const oct = Math.floor(midi / 12) - 1;
+      const names = preferFlats ? FLAT_NAMES : SHARP_NAMES;
+      return `${names[pc]}${oct}`;
+    }
+
+    function midiToVexKey(midi, preferFlats = false) {
+      const pc = ((midi % 12) + 12) % 12;
+      const oct = Math.floor(midi / 12) - 1;
+      const names = preferFlats ? FLAT_NAMES : SHARP_NAMES;
+      return `${names[pc].toLowerCase()}/${oct}`;
+    }
+
+    function inferKeySignature(events) {
+      const midis = events.flatMap(e => e.midis);
+      if (midis.length === 0) return { label: 'C Major', vex: 'C', preferFlats: false };
+
+      const counts = new Array(12).fill(0);
+      midis.forEach(m => { counts[((m % 12) + 12) % 12] += 1; });
+      counts[((midis[0] % 12) + 12) % 12] += 1.5;
+
+      const templates = [
+        { name: 'Minor', intervals: [0, 2, 3, 5, 7, 8, 10] },
+        { name: 'Major', intervals: [0, 2, 4, 5, 7, 9, 11] }
+      ];
+
+      let bestScore = -Infinity;
+      let bestLabel = 'C Major';
+
+      for (let root = 0; root < 12; root++) {
+        for (const tpl of templates) {
+          const allowed = new Set(tpl.intervals.map(i => (root + i) % 12));
+          let score = counts[root] * 1.4;
+          for (let pc = 0; pc < 12; pc++) {
+            score += allowed.has(pc) ? counts[pc] : -counts[pc] * 1.2;
+          }
+          const rootName = [1, 3, 5, 8, 10].includes(root) ? FLAT_NAMES[root] : SHARP_NAMES[root];
+          const candidate = `${rootName} ${tpl.name}`;
+          if (KEY_SIG_MAP[candidate] && score > bestScore) {
+            bestScore = score;
+            bestLabel = candidate;
+          }
+        }
+      }
+
+      const info = KEY_SIG_MAP[bestLabel] || { vex: 'C', preferFlats: false };
+      return { label: bestLabel, vex: info.vex, preferFlats: info.preferFlats };
+    }
+
+    // =========================================================================
+    // 2. AUDIO MONITOR & METRONOME ENGINE
+    // =========================================================================
+    class StudioAudioEngine {
+      constructor() {
+        this.ctx = null;
+        this.activeVoices = new Map();
+        this.monitorEnabled = true;
+        this.playbackTimers = [];
+        this.isPlaying = false;
+      }
+
+      async ensureContext() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioCtx();
+        }
+        if (this.ctx.state === 'suspended') {
+          try { await this.ctx.resume(); } catch (e) {}
+        }
+        return this.ctx;
+      }
+
+      async playClick(isDownbeat = false) {
+        if (!document.getElementById('chk-click').checked) return;
+        const ctx = await this.ensureContext();
+        const now = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isDownbeat ? 1180 : 780, now);
+        osc.frequency.exponentialRampToValueAtTime(isDownbeat ? 590 : 390, now + 0.045);
+
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(isDownbeat ? 0.22 : 0.13, now + 0.004);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.05);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.055);
+      }
+
+      async noteOn(midi, velocity = 0.8) {
+        if (!this.monitorEnabled) return;
+        this.noteOff(midi);
+        const ctx = await this.ensureContext();
+        const now = ctx.currentTime;
+        const freq = midiToFreq(midi);
+
+        const osc1 = ctx.createOscillator();
+        const osc2 = ctx.createOscillator();
+        osc1.type = 'triangle';
+        osc2.type = 'sawtooth';
+        osc1.frequency.setValueAtTime(freq, now);
+        osc2.frequency.setValueAtTime(freq * 1.002, now);
+
+        const sawGain = ctx.createGain();
+        sawGain.gain.value = 0.22;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.setValueAtTime(1850, now);
+        filter.Q.value = 1.6;
+
+        const amp = ctx.createGain();
+        const peak = 0.18 * Math.max(0.2, velocity);
+        amp.gain.setValueAtTime(0.0001, now);
+        amp.gain.exponentialRampToValueAtTime(peak, now + 0.012);
+
+        osc1.connect(filter);
+        osc2.connect(sawGain);
+        sawGain.connect(filter);
+        filter.connect(amp);
+        amp.connect(ctx.destination);
+
+        osc1.start(now);
+        osc2.start(now);
+        this.activeVoices.set(midi, { osc1, osc2, amp });
+      }
+
+      noteOff(midi) {
+        const voice = this.activeVoices.get(midi);
+        if (!voice || !this.ctx) return;
+        const now = this.ctx.currentTime;
+        try {
+          voice.amp.gain.cancelScheduledValues(now);
+          voice.amp.gain.setValueAtTime(Math.max(0.0001, voice.amp.gain.value), now);
+          voice.amp.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+          voice.osc1.stop(now + 0.1);
+          voice.osc2.stop(now + 0.1);
+        } catch (e) {}
+        this.activeVoices.delete(midi);
+      }
+
+      async playOneShot(midis, durationSec = 0.35) {
+        if (!this.monitorEnabled || !midis || midis.length === 0) return;
+        midis.forEach(m => this.noteOn(m, 0.75));
+        setTimeout(() => {
+          midis.forEach(m => this.noteOff(m));
+        }, Math.max(80, durationSec * 1000));
+      }
+
+      stopScorePlayback() {
+        this.isPlaying = false;
+        this.playbackTimers.forEach(t => clearTimeout(t));
+        this.playbackTimers = [];
+        Array.from(this.activeVoices.keys()).forEach(m => this.noteOff(m));
+        document.querySelectorAll('#studio-keyboard [data-midi]').forEach(el => {
+          el.classList.remove('active-step');
+        });
+        document.getElementById('play-icon').innerHTML = '&#9654;';
+        document.getElementById('play-label').textContent = 'PLAY SCORE';
+      }
+    }
+
+    const audio = new StudioAudioEngine();
+
+    // =========================================================================
+    // 3. SCORE STATE, QUANTISER & BAR SPLITTER
+    // =========================================================================
+    const DEMO_WALTZ_EVENTS = [
+      { startBeat: 0, durBeats: 2, midis: [69] },
+      { startBeat: 2, durBeats: 1, midis: [72] },
+      { startBeat: 3, durBeats: 1.5, midis: [71] },
+      { startBeat: 4.5, durBeats: 1.5, midis: [69] },
+      { startBeat: 6, durBeats: 2, midis: [68] },
+      { startBeat: 8, durBeats: 1, midis: [69] },
+      { startBeat: 9, durBeats: 3, midis: [57, 64, 69] }
+    ];
+
+    const appState = {
+      events: [],
+      isRecording: false,
+      captureMode: null,
+      recordStartTimeMs: 0,
+      metronomeTimer: null,
+      openNotes: new Map()
+    };
+
+    function getTimeSigConfig() {
+      const val = document.getElementById('select-timesig').value;
+      const [numStr, denStr] = val.split('/');
+      const num = parseInt(numStr, 10);
+      const den = parseInt(denStr, 10);
+      const quarterBeatsPerBar = num * (4 / den);
+      return { label: val, num, den, quarterBeatsPerBar };
+    }
+
+    function quantizeBeat(rawBeat, gridStep) {
+      return Math.round(rawBeat / gridStep) * gridStep;
+    }
+
+    function beatsToVexDuration(beats) {
+      const table = [
+        { b: 4.0,  dur: 'w',  dots: 0 },
+        { b: 3.0,  dur: 'h',  dots: 1 },
+        { b: 2.0,  dur: 'h',  dots: 0 },
+        { b: 1.5,  dur: 'q',  dots: 1 },
+        { b: 1.0,  dur: 'q',  dots: 0 },
+        { b: 0.75, dur: '8',  dots: 1 },
+        { b: 0.5,  dur: '8',  dots: 0 },
+        { b: 0.25, dur: '16', dots: 0 }
+      ];
+      let best = table[table.length - 1];
+      let minDiff = Infinity;
+      for (const item of table) {
+        const d = Math.abs(item.b - beats);
+        if (d < minDiff) {
+          minDiff = d;
+          best = item;
+        }
+      }
+      return best;
+    }
+
+    function fillSpanWithVexItems(startOffset, spanBeats, midis, isRest, preferFlats, clef) {
+      const items = [];
+      let remaining = Math.round(spanBeats * 4) / 4;
+      const chunks = [4.0, 3.0, 2.0, 1.5, 1.0, 0.75, 0.5, 0.25];
+
+      while (remaining >= 0.25 - 1e-6) {
+        let picked = 0.25;
+        for (const c of chunks) {
+          if (c <= remaining + 1e-6) {
+            picked = c;
+            break;
+          }
+        }
+        const spec = beatsToVexDuration(picked);
+        const durStr = spec.dur + (spec.dots ? 'd' : '') + (isRest ? 'r' : '');
+        const keys = isRest
+          ? [clef === 'bass' ? 'd/3' : 'b/4']
+          : midis.slice().sort((a, b) => a - b).map(m => midiToVexKey(m, preferFlats));
+
+        items.push({
+          keys,
+          duration: durStr,
+          dots: spec.dots,
+          isRest,
+          midis: isRest ? [] : midis.slice().sort((a, b) => a - b),
+          beats: picked
+        });
+        remaining = Math.round((remaining - picked) * 4) / 4;
+      }
+      return items;
+    }
+
+    // =========================================================================
+    // 4. VEXFLOW PENTAGRAM ENGRAVER
+    // =========================================================================
+    function renderEngravedScore() {
+      const container = document.getElementById('vexflow-output');
+      container.innerHTML = '';
+
+      if (typeof Vex === 'undefined' || !Vex.Flow) {
+        container.innerHTML = `<div class="p-6 font-mono text-sm text-rose-700">VexFlow library failed to load. Check internet connection for CDN script.</div>`;
+        return;
+      }
+
+      const VF = Vex.Flow;
+      const timeSig = getTimeSigConfig();
+      const barLen = timeSig.quarterBeatsPerBar;
+      const keyInfo = inferKeySignature(appState.events);
+
+      document.getElementById('badge-key-sig').textContent = keyInfo.label;
+      const totalNotes = appState.events.reduce((acc, e) => acc + e.midis.length, 0);
+
+      const clefSelect = document.getElementById('select-clef').value;
+      const allMidis = appState.events.flatMap(e => e.midis);
+      const avgMidi = allMidis.length > 0
+        ? allMidis.reduce((a, b) => a + b, 0) / allMidis.length
+        : 64;
+
+      let chosenClef = clefSelect;
+      if (clefSelect === 'auto') {
+        const minM = allMidis.length ? Math.min(...allMidis) : 60;
+        const maxM = allMidis.length ? Math.max(...allMidis) : 72;
+        if (minM < 53 && maxM > 64) chosenClef = 'grand';
+        else if (avgMidi < 58) chosenClef = 'bass';
+        else chosenClef = 'treble';
+      }
+
+      const maxEndBeat = appState.events.reduce((m, e) => Math.max(m, e.startBeat + e.durBeats), 0);
+      const numBars = Math.max(4, Math.ceil(maxEndBeat / barLen));
+      document.getElementById('badge-bar-count').textContent =
+        `${numBars} BAR${numBars > 1 ? 'S' : ''} · ${totalNotes} NOTE${totalNotes !== 1 ? 'S' : ''}`;
+
+      const barsData = [];
+      for (let b = 0; b < numBars; b++) {
+        const barStart = b * barLen;
+        const barEnd = barStart + barLen;
+
+        const local = [];
+        for (const ev of appState.events) {
+          const s = Math.max(barStart, ev.startBeat);
+          const e = Math.min(barEnd, ev.startBeat + ev.durBeats);
+          if (e - s >= 0.25 - 1e-6) {
+            local.push({
+              relStart: Math.round((s - barStart) * 4) / 4,
+              dur: Math.round((e - s) * 4) / 4,
+              midis: ev.midis
+            });
+          }
+        }
+        local.sort((a, b) => a.relStart - b.relStart);
+        barsData.push(local);
+      }
+
+      const barsPerLine = 2;
+      const numSystems = Math.ceil(numBars / barsPerLine);
+      const staveWidth = 380;
+      const leftMargin = 24;
+      const systemHeight = chosenClef === 'grand' ? 215 : 130;
+      const totalWidth = leftMargin * 2 + staveWidth * barsPerLine;
+      const totalHeight = 36 + numSystems * systemHeight;
+
+      const renderer = new VF.Renderer(container, VF.Renderer.Backends.SVG);
+      renderer.resize(totalWidth, totalHeight);
+      const context = renderer.getContext();
+      context.setFont('Inter', 10);
+
+      for (let b = 0; b < numBars; b++) {
+        const sysIdx = Math.floor(b / barsPerLine);
+        const colIdx = b % barsPerLine;
+        const x = leftMargin + colIdx * staveWidth;
+        const y = 24 + sysIdx * systemHeight;
+        const isFirstInSystem = colIdx === 0;
+        const isVeryFirst = b === 0;
+        const isVeryLast = b === numBars - 1;
+
+        if (chosenClef === 'grand') {
+          const trebleStave = new VF.Stave(x, y, staveWidth);
+          const bassStave = new VF.Stave(x, y + 88, staveWidth);
+
+          if (isFirstInSystem) {
+            trebleStave.addClef('treble').addKeySignature(keyInfo.vex);
+            bassStave.addClef('bass').addKeySignature(keyInfo.vex);
+          }
+          if (isVeryFirst) {
+            trebleStave.addTimeSignature(timeSig.label);
+            bassStave.addTimeSignature(timeSig.label);
+          }
+          if (isVeryLast) {
+            trebleStave.setEndBarType(VF.Barline.type.END);
+            bassStave.setEndBarType(VF.Barline.type.END);
+          }
+
+          trebleStave.setContext(context).draw();
+          bassStave.setContext(context).draw();
+
+          if (isFirstInSystem) {
+            new VF.StaveConnector(trebleStave, bassStave)
+              .setType(VF.StaveConnector.type.BRACE)
+              .setContext(context).draw();
+            new VF.StaveConnector(trebleStave, bassStave)
+              .setType(VF.StaveConnector.type.SINGLE_LEFT)
+              .setContext(context).draw();
+          }
+          new VF.StaveConnector(trebleStave, bassStave)
+            .setType(isVeryLast ? VF.StaveConnector.type.BOLD_DOUBLE_RIGHT : VF.StaveConnector.type.SINGLE_RIGHT)
+            .setContext(context).draw();
+
+          const trebleEvents = barsData[b]
+            .map(ev => ({ ...ev, midis: ev.midis.filter(m => m >= 60) }))
+            .filter(ev => ev.midis.length > 0);
+          const bassEvents = barsData[b]
+            .map(ev => ({ ...ev, midis: ev.midis.filter(m => m < 60) }))
+            .filter(ev => ev.midis.length > 0);
+
+          drawVoiceOnStave(VF, context, trebleStave, trebleEvents, barLen, keyInfo.preferFlats, 'treble');
+          drawVoiceOnStave(VF, context, bassStave, bassEvents, barLen, keyInfo.preferFlats, 'bass');
+        } else {
+          const stave = new VF.Stave(x, y, staveWidth);
+          if (isFirstInSystem) {
+            stave.addClef(chosenClef).addKeySignature(keyInfo.vex);
+          }
+          if (isVeryFirst) {
+            stave.addTimeSignature(timeSig.label);
+          }
+          if (isVeryLast) {
+            stave.setEndBarType(VF.Barline.type.END);
+          }
+          stave.setContext(context).draw();
+
+          drawVoiceOnStave(VF, context, stave, barsData[b], barLen, keyInfo.preferFlats, chosenClef);
+        }
+      }
+    }
+
+    function drawVoiceOnStave(VF, context, stave, barEvents, barLen, preferFlats, clef) {
+      const items = [];
+      let cursor = 0;
+
+      for (const ev of barEvents) {
+        if (ev.relStart > cursor + 1e-6) {
+          items.push(...fillSpanWithVexItems(cursor, ev.relStart - cursor, [], true, preferFlats, clef));
+          cursor = ev.relStart;
+        }
+        items.push(...fillSpanWithVexItems(cursor, ev.dur, ev.midis, false, preferFlats, clef));
+        cursor += ev.dur;
+      }
+
+      if (cursor < barLen - 1e-6) {
+        items.push(...fillSpanWithVexItems(cursor, barLen - cursor, [], true, preferFlats, clef));
+      }
+
+      const vfNotes = items.map(it => {
+        const note = new VF.StaveNote({
+          clef,
+          keys: it.keys,
+          duration: it.duration,
+          auto_stem: true
+        });
+        for (let d = 0; d < it.dots; d++) {
+          VF.Dot.buildAndAttach([note], { all: true });
+        }
+        return note;
+      });
+
+      const beams = VF.Beam.generateBeams(vfNotes, {
+        beam_rests: false,
+        maintain_stem_directions: true
+      });
+
+      const voice = new VF.Voice({
+        num_beats: Math.round(barLen * 4),
+        beat_value: 16
+      }).setStrict(false);
+      voice.addTickables(vfNotes);
+
+      const availWidth = Math.max(120, stave.getNoteEndX() - stave.getNoteStartX() - 16);
+      new VF.Formatter().joinVoices([voice]).format([voice], availWidth);
+      voice.draw(context, stave);
+      beams.forEach(beam => beam.setContext(context).draw());
+    }
+
+    // =========================================================================
+    // 5. WEB MIDI API + LIVE NOTE CAPTURE PIPELINE
+    // =========================================================================
+    function handleIncomingNoteOn(midi, velocity = 0.85, sourceLabel = 'MIDI', playSynthMonitor = true) {
+      const transpose = parseInt(document.getElementById('select-octave').value, 10) || 0;
+      const shiftedMidi = Math.max(21, Math.min(108, midi + transpose));
+      const keyInfo = inferKeySignature(appState.events);
+
+      if (playSynthMonitor) audio.noteOn(shiftedMidi, velocity);
+      highlightStudioKey(shiftedMidi, true);
+
+      const box = document.getElementById('live-note-box');
+      const nameEl = document.getElementById('live-note-name');
+      const tagEl = document.getElementById('live-source-tag');
+      box.className = 'w-24 h-14 rounded-xl bg-[#0b0d10] border border-emerald-500/80 shadow-[0_0_16px_rgba(16,185,129,0.25)] flex flex-col items-center justify-center shrink-0 px-1.5';
+      nameEl.textContent = midiToNoteLabel(shiftedMidi, keyInfo.preferFlats);
+      nameEl.className = 'font-mono text-lg font-bold text-emerald-300 leading-none truncate max-w-full';
+      tagEl.textContent = sourceLabel;
+
+      if (appState.isRecording) {
+        const now = performance.now();
+        if (now >= appState.recordStartTimeMs) {
+          appState.openNotes.set(shiftedMidi, { startMs: now, velocity });
+        }
+      }
+    }
+
+    function handleIncomingNoteOff(midi) {
+      const transpose = parseInt(document.getElementById('select-octave').value, 10) || 0;
+      const shiftedMidi = Math.max(21, Math.min(108, midi + transpose));
+
+      audio.noteOff(shiftedMidi);
+      highlightStudioKey(shiftedMidi, false);
+
+      if (audio.activeVoices.size === 0 && appState.openNotes.size === 0) {
+        const box = document.getElementById('live-note-box');
+        const nameEl = document.getElementById('live-note-name');
+        const tagEl = document.getElementById('live-source-tag');
+        box.className = 'w-24 h-14 rounded-xl bg-[#0b0d10] border border-zinc-700/90 flex flex-col items-center justify-center shrink-0 px-1.5';
+        nameEl.textContent = '--';
+        nameEl.className = 'font-mono text-lg font-bold text-zinc-500 leading-none';
+        tagEl.textContent = appState.isRecording ? 'LISTENING' : 'IDLE';
+      }
+
+      if (appState.isRecording && appState.openNotes.has(shiftedMidi)) {
+        const info = appState.openNotes.get(shiftedMidi);
+        appState.openNotes.delete(shiftedMidi);
+
+        const bpm = parseFloat(document.getElementById('input-bpm').value) || 144;
+        const gridStep = parseFloat(document.getElementById('select-quantize').value) || 0.25;
+        const msPerBeat = 60000 / bpm;
+
+        const rawStartBeat = Math.max(0, (info.startMs - appState.recordStartTimeMs) / msPerBeat);
+        const rawDurBeats = Math.max(0.25, (performance.now() - info.startMs) / msPerBeat);
+
+        const qStart = quantizeBeat(rawStartBeat, gridStep);
+        const qDur = Math.max(gridStep, quantizeBeat(rawDurBeats, gridStep));
+
+        const existing = appState.events.find(e => Math.abs(e.startBeat - qStart) < 1e-4);
+        if (existing) {
+          if (!existing.midis.includes(shiftedMidi)) existing.midis.push(shiftedMidi);
+          existing.durBeats = Math.max(existing.durBeats, qDur);
+        } else {
+          appState.events.push({ startBeat: qStart, durBeats: qDur, midis: [shiftedMidi] });
+          appState.events.sort((a, b) => a.startBeat - b.startBeat);
+        }
+
+        renderEngravedScore();
+      }
+    }
+
+    async function initWebMIDI() {
+      const led = document.getElementById('midi-led');
+      const lbl = document.getElementById('midi-device-label');
+
+      if (!navigator.requestMIDIAccess) {
+        led.className = 'w-2 h-2 rounded-full bg-amber-500';
+        lbl.textContent = 'MIDI: BROWSER UNSUPPORTED';
+        return;
+      }
+
+      try {
+        const access = await navigator.requestMIDIAccess();
+        const bindInputs = () => {
+          const inputs = Array.from(access.inputs.values());
+          if (inputs.length === 0) {
+            led.className = 'w-2 h-2 rounded-full bg-amber-400';
+            lbl.textContent = 'MIDI: NO DEVICE (PLUG USB SYNTH)';
+            lbl.className = 'text-zinc-400';
+          } else {
+            led.className = 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse';
+            lbl.textContent = `MIDI: ${inputs[0].name.toUpperCase()}`;
+            lbl.className = 'text-emerald-300 font-semibold';
+          }
+
+          inputs.forEach(input => {
+            input.onmidimessage = (msg) => {
+              const [status, data1, data2] = msg.data;
+              const cmd = status & 0xf0;
+              if (cmd === 0x90 && data2 > 0) {
+                handleIncomingNoteOn(data1, data2 / 127, 'USB MIDI', true);
+              } else if (cmd === 0x80 || (cmd === 0x90 && data2 === 0)) {
+                handleIncomingNoteOff(data1);
+              }
+            };
+          });
+        };
+
+        bindInputs();
+        access.onstatechange = bindInputs;
+      } catch (err) {
+        led.className = 'w-2 h-2 rounded-full bg-rose-500';
+        lbl.textContent = 'MIDI: PERMISSION BLOCKED';
+      }
+    }
+
+    // =========================================================================
+    // 6. UNIFIED AUDIO ENGINE (BROWSER TAB CAPTURE + PHYSICAL MICROPHONE)
+    // =========================================================================
+    async function populateMicDevices() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return;
+      try {
+        const devices = await navigator.mediaDevices.enumerateDevices();
+        const mics = devices.filter(d => d.kind === 'audioinput');
+        const sel = document.getElementById('select-mic-device');
+        const prev = sel.value;
+        sel.innerHTML = `<option value="">Default Microphone</option>` +
+          mics.map((m, idx) => `<option value="${m.deviceId}">${m.label || 'Mic Input ' + (idx + 1)}</option>`).join('');
+        if (prev) sel.value = prev;
+      } catch (e) {}
+    }
+
+    class AudioPitchTranscriber {
+      constructor() {
+        this.stream = null;
+        this.analyser = null;
+        this.buf = null;
+        this.yin = null;
+        this.rafId = null;
+        this.activeMidi = null;
+        this.candidateMidi = null;
+        this.candidateFrames = 0;
+        this.sourceMode = 'MIC';
+      }
+
+      async startTabAudio() {
+        const ctx = await audio.ensureContext();
+        const statusEl = document.getElementById('transcriber-status');
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) {
+            throw new Error('Tab audio capture requires Chrome or Edge');
+          }
+          this.stream = await navigator.mediaDevices.getDisplayMedia({
+            video: true,
+            audio: {
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          });
+
+          const audioTracks = this.stream.getAudioTracks();
+          if (audioTracks.length === 0) {
+            this.stream.getTracks().forEach(t => t.stop());
+            throw new Error('No audio track shared — tick "Also share tab audio" in the Chrome popup!');
+          }
+
+          this.stream.getVideoTracks().forEach(t => t.stop());
+
+          this.sourceMode = 'TAB AUDIO';
+          this.attachStream(ctx, this.stream);
+          return true;
+        } catch (err) {
+          statusEl.textContent = `Tab capture cancelled: ${err.message}`;
+          return false;
+        }
+      }
+
+      async startMicAudio() {
+        const ctx = await audio.ensureContext();
+        const statusEl = document.getElementById('transcriber-status');
+        try {
+          const deviceId = document.getElementById('select-mic-device').value;
+          const constraints = {
+            audio: {
+              ...(deviceId ? { deviceId: { exact: deviceId } } : {}),
+              echoCancellation: false,
+              noiseSuppression: false,
+              autoGainControl: false
+            }
+          };
+          this.stream = await navigator.mediaDevices.getUserMedia(constraints);
+          await populateMicDevices();
+          this.sourceMode = 'MIC';
+          this.attachStream(ctx, this.stream);
+          return true;
+        } catch (err) {
+          statusEl.textContent = `Mic error: ${err.message}`;
+          return false;
+        }
+      }
+
+      attachStream(ctx, stream) {
+        const src = ctx.createMediaStreamSource(stream);
+        this.analyser = ctx.createAnalyser();
+        this.analyser.fftSize = 4096;
+        this.analyser.smoothingTimeConstant = 0.0;
+        src.connect(this.analyser);
+
+        this.buf = new Float32Array(4096);
+        this.yin = new Float32Array(2048);
+        this.activeMidi = null;
+        this.candidateMidi = null;
+        this.candidateFrames = 0;
+        this.loop();
+      }
+
+      stop() {
+        if (this.rafId) cancelAnimationFrame(this.rafId);
+        if (this.activeMidi !== null) {
+          handleIncomingNoteOff(this.activeMidi);
+          this.activeMidi = null;
+        }
+        if (this.stream) {
+          this.stream.getTracks().forEach(t => t.stop());
+          this.stream = null;
+        }
+        document.getElementById('audio-level-bar').style.width = '0%';
+      }
+
+      detectPitch(sampleRate) {
+        const half = this.yin.length;
+        let rms = 0;
+        for (let i = 0; i < this.buf.length; i++) rms += this.buf[i] * this.buf[i];
+        rms = Math.sqrt(rms / this.buf.length);
+
+        const levelPct = Math.min(100, Math.round(rms * 420));
+        document.getElementById('audio-level-bar').style.width = `${levelPct}%`;
+
+        if (rms < 0.003) return null;
+
+        const minTau = Math.max(2, Math.floor(sampleRate / 3200));
+        const maxTau = Math.min(half - 2, Math.floor(sampleRate / 65));
+        this.yin[0] = 1;
+        let sum = 0;
+
+        for (let tau = 1; tau <= maxTau; tau++) {
+          let diff = 0;
+          for (let i = 0; i < half; i++) {
+            const d = this.buf[i] - this.buf[i + tau];
+            diff += d * d;
+          }
+          sum += diff;
+          this.yin[tau] = sum > 0 ? (diff * tau) / sum : 1;
+        }
+
+        let tauEst = -1;
+        for (let tau = minTau; tau < maxTau; tau++) {
+          if (this.yin[tau] < 0.18) {
+            while (tau + 1 < maxTau && this.yin[tau + 1] < this.yin[tau]) tau++;
+            tauEst = tau;
+            break;
+          }
+        }
+        if (tauEst === -1) return null;
+
+        let betterTau = tauEst;
+        if (tauEst > 0 && tauEst < maxTau) {
+          const s0 = this.yin[tauEst - 1];
+          const s1 = this.yin[tauEst];
+          const s2 = this.yin[tauEst + 1];
+          const denom = 2 * (2 * s1 - s2 - s0);
+          if (Math.abs(denom) > 1e-6) betterTau = tauEst + (s2 - s0) / denom;
+        }
+
+        const freq = sampleRate / betterTau;
+        if (freq < 65 || freq > 3200) return null;
+        return Math.round(69 + 12 * Math.log2(freq / 440));
+      }
+
+      loop() {
+        if (!appState.isRecording || !this.analyser) return;
+        this.analyser.getFloatTimeDomainData(this.buf);
+        const midi = this.detectPitch(audio.ctx.sampleRate);
+
+        if (midi !== null) {
+          if (this.candidateMidi === midi) {
+            this.candidateFrames++;
+          } else {
+            this.candidateMidi = midi;
+            this.candidateFrames = 1;
+          }
+
+          if (this.candidateFrames >= 2) {
+            const shouldMonitor = this.sourceMode !== 'TAB AUDIO';
+            if (this.activeMidi === null) {
+              this.activeMidi = midi;
+              handleIncomingNoteOn(midi, 0.8, this.sourceMode, shouldMonitor);
+            } else if (this.activeMidi !== midi) {
+              handleIncomingNoteOff(this.activeMidi);
+              this.activeMidi = midi;
+              handleIncomingNoteOn(midi, 0.8, this.sourceMode, shouldMonitor);
+            }
+          }
+        } else {
+          this.candidateMidi = null;
+          this.candidateFrames = 0;
+          if (this.activeMidi !== null) {
+            handleIncomingNoteOff(this.activeMidi);
+            this.activeMidi = null;
+          }
+        }
+
+        this.rafId = requestAnimationFrame(() => this.loop());
+      }
+    }
+
+    const pitchTranscriber = new AudioPitchTranscriber();
+
+    // =========================================================================
+    // 7. METRONOME & UNIFIED RECORDING TRANSPORT
+    // =========================================================================
+    function renderBeatLeds() {
+      const timeSig = getTimeSigConfig();
+      const host = document.getElementById('beat-leds');
+      let html = '';
+      for (let i = 0; i < timeSig.num; i++) {
+        html += `<span data-beat-led="${i}" class="w-3 h-3 rounded-full bg-zinc-800 border border-zinc-700 inline-block transition-colors"></span>`;
+      }
+      host.innerHTML = html;
+    }
+
+    function flashBeatLed(beatIdx) {
+      document.querySelectorAll('[data-beat-led]').forEach(el => {
+        const idx = parseInt(el.getAttribute('data-beat-led'), 10);
+        if (idx === beatIdx) {
+          el.className = idx === 0
+            ? 'w-3 h-3 rounded-full bg-amber-400 shadow-[0_0_8px_#f59e0b] inline-block'
+            : 'w-3 h-3 rounded-full bg-emerald-400 shadow-[0_0_6px_#10b981] inline-block';
+        } else {
+          el.className = 'w-3 h-3 rounded-full bg-zinc-800 border border-zinc-700 inline-block';
+        }
+      });
+    }
+
+    function stopAllRecording() {
+      appState.isRecording = false;
+      appState.captureMode = null;
+      if (appState.metronomeTimer) {
+        clearInterval(appState.metronomeTimer);
+        appState.metronomeTimer = null;
+      }
+      pitchTranscriber.stop();
+      Array.from(appState.openNotes.keys()).forEach(m => handleIncomingNoteOff(m));
+      renderBeatLeds();
+
+      document.getElementById('btn-record-midi').className =
+        'px-3.5 py-2.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/30 border border-rose-500/60 text-rose-200 font-mono text-xs font-bold flex items-center gap-2 transition cursor-pointer';
+      document.getElementById('rec-dot').className = 'w-2.5 h-2.5 rounded-full bg-rose-500';
+      document.getElementById('rec-label').textContent = 'REC MIDI / KEYS';
+      document.getElementById('tab-label').textContent = 'REC BROWSER TAB';
+      document.getElementById('mic-label').textContent = 'REC MIC';
+      document.getElementById('transcriber-status').textContent =
+        'Capture complete — score engraved below. Click PLAY SCORE or export MusicXML.';
+      renderEngravedScore();
+    }
+
+    async function startRecordingMode(mode) {
+      if (appState.isRecording) {
+        stopAllRecording();
+        return;
+      }
+
+      audio.stopScorePlayback();
+      await audio.ensureContext();
+
+      if (mode === 'tab') {
+        const ok = await pitchTranscriber.startTabAudio();
+        if (!ok) return;
+        document.getElementById('tab-label').textContent = 'STOP TAB REC';
+      } else if (mode === 'mic') {
+        const ok = await pitchTranscriber.startMicAudio();
+        if (!ok) return;
+        document.getElementById('mic-label').textContent = 'STOP MIC REC';
+      } else {
+        document.getElementById('btn-record-midi').className =
+          'px-3.5 py-2.5 rounded-lg bg-rose-600 hover:bg-rose-500 border border-rose-400 text-white font-mono text-xs font-bold flex items-center gap-2 shadow-[0_0_18px_rgba(244,63,94,0.45)] transition cursor-pointer';
+        document.getElementById('rec-dot').className = 'w-2.5 h-2.5 rounded-full bg-white animate-ping';
+        document.getElementById('rec-label').textContent = 'STOP & ENGRAVE';
+      }
+
+      appState.isRecording = true;
+      appState.captureMode = mode;
+      appState.events = [];
+      appState.openNotes.clear();
+      renderEngravedScore();
+
+      const bpm = parseFloat(document.getElementById('input-bpm').value) || 144;
+      const timeSig = getTimeSigConfig();
+      const doCountIn = document.getElementById('chk-countin').checked;
+      const beatMs = (60000 / bpm) * (4 / timeSig.den);
+
+      appState.recordStartTimeMs = performance.now() + (doCountIn ? beatMs * timeSig.num : 0);
+
+      let tickCount = 0;
+      const runTick = () => {
+        const beatInBar = tickCount % timeSig.num;
+        flashBeatLed(beatInBar);
+        if (mode !== 'tab') audio.playClick(beatInBar === 0);
+
+        if (doCountIn && tickCount < timeSig.num) {
+          document.getElementById('transcriber-status').textContent =
+            `COUNT-IN: ${tickCount + 1} / ${timeSig.num}...`;
+        } else {
+          const barNum = Math.floor((tickCount - (doCountIn ? timeSig.num : 0)) / timeSig.num) + 1;
+          const hint = mode === 'tab'
+            ? 'CAPTURING TAB AUDIO (solo one voice in Score Reader for cleanest lock)...'
+            : `RECORDING BAR ${barNum}...`;
+          document.getElementById('transcriber-status').textContent = hint;
+        }
+        tickCount++;
+      };
+
+      runTick();
+      appState.metronomeTimer = setInterval(runTick, beatMs);
+    }
+
+    async function playEngravedScore() {
+      if (audio.isPlaying) {
+        audio.stopScorePlayback();
+        return;
+      }
+      if (appState.events.length === 0) return;
+
+      await audio.ensureContext();
+      audio.isPlaying = true;
+      document.getElementById('play-icon').innerHTML = '&#9632;';
+      document.getElementById('play-label').textContent = 'STOP';
+
+      const bpm = parseFloat(document.getElementById('input-bpm').value) || 144;
+      const msPerBeat = 60000 / bpm;
+
+      let maxEndMs = 0;
+      appState.events.forEach(ev => {
+        const startMs = ev.startBeat * msPerBeat;
+        const durSec = (ev.durBeats * msPerBeat) / 1000;
+        maxEndMs = Math.max(maxEndMs, startMs + ev.durBeats * msPerBeat);
+
+        const t1 = setTimeout(() => {
+          if (!audio.isPlaying) return;
+          audio.playOneShot(ev.midis, durSec * 0.92);
+          ev.midis.forEach(m => highlightStudioKey(m, true, true));
+        }, startMs);
+
+        const t2 = setTimeout(() => {
+          ev.midis.forEach(m => highlightStudioKey(m, false, true));
+        }, startMs + durSec * 920);
+
+        audio.playbackTimers.push(t1, t2);
+      });
+
+      const endTimer = setTimeout(() => {
+        audio.stopScorePlayback();
+      }, maxEndMs + 150);
+      audio.playbackTimers.push(endTimer);
+    }
+
+    // =========================================================================
+    // 8. MUSICXML & SVG EXPORT
+    // =========================================================================
+    function exportSVG() {
+      const svgEl = document.querySelector('#vexflow-output svg');
+      if (!svgEl) return;
+      const serializer = new XMLSerializer();
+      const source = serializer.serializeToString(svgEl);
+      const blob = new Blob([source], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'voltage_wave_score.svg';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function exportMusicXML() {
+      const title = document.getElementById('input-score-title').value || 'Voltage & Wave Transcription';
+      const timeSig = getTimeSigConfig();
+      const divisions = 4;
+      const barLen = timeSig.quarterBeatsPerBar;
+      const maxEnd = appState.events.reduce((m, e) => Math.max(m, e.startBeat + e.durBeats), barLen);
+      const numBars = Math.max(1, Math.ceil(maxEnd / barLen));
+
+      let measuresXml = '';
+      for (let b = 0; b < numBars; b++) {
+        const barStart = b * barLen;
+        const barEnd = barStart + barLen;
+        measuresXml += `    <measure number="${b + 1}">\n`;
+        if (b === 0) {
+          measuresXml += `      <attributes>\n        <divisions>${divisions}</divisions>\n        <key><fifths>0</fifths></key>\n        <time><beats>${timeSig.num}</beats><beat-type>${timeSig.den}</beat-type></time>\n        <clef><sign>G</sign><line>2</line></clef>\n      </attributes>\n`;
+        }
+
+        const local = appState.events
+          .filter(e => e.startBeat >= barStart - 1e-6 && e.startBeat < barEnd - 1e-6)
+          .sort((a, b) => a.startBeat - b.startBeat);
+
+        let cursor = barStart;
+        for (const ev of local) {
+          if (ev.startBeat > cursor + 1e-6) {
+            const restDivs = Math.max(1, Math.round((ev.startBeat - cursor) * divisions));
+            measuresXml += `      <note><rest/><duration>${restDivs}</duration><type>quarter</type></note>\n`;
+            cursor = ev.startBeat;
+          }
+          const durDivs = Math.max(1, Math.round(Math.min(ev.durBeats, barEnd - ev.startBeat) * divisions));
+          ev.midis.forEach((m, idx) => {
+            const pc = ((m % 12) + 12) % 12;
+            const oct = Math.floor(m / 12) - 1;
+            const stepChar = SHARP_NAMES[pc][0];
+            const alter = SHARP_NAMES[pc].includes('#') ? '<alter>1</alter>' : '';
+            const chordTag = idx > 0 ? '<chord/>' : '';
+            measuresXml += `      <note>${chordTag}<pitch><step>${stepChar}</step>${alter}<octave>${oct}</octave></pitch><duration>${durDivs}</duration><type>quarter</type></note>\n`;
+          });
+          cursor = ev.startBeat + (durDivs / divisions);
+        }
+        if (cursor < barEnd - 1e-6) {
+          const restDivs = Math.max(1, Math.round((barEnd - cursor) * divisions));
+          measuresXml += `      <note><rest/><duration>${restDivs}</duration><type>quarter</type></note>\n`;
+        }
+        measuresXml += `    </measure>\n`;
+      }
+
+      const xml = `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE score-partwise PUBLIC "-//Recordare//DTD MusicXML 3.1 Partwise//EN" "http://www.musicxml.org/dtds/partwise.dtd">
+<score-partwise version="3.1">
+  <work><work-title>${title.replace(/[<>&]/g, '')}</work-title></work>
+  <part-list><score-part id="P1"><part-name>Synthesizer</part-name></score-part></part-list>
+  <part id="P1">
+${measuresXml}  </part>
+</score-partwise>`;
+
+      const blob = new Blob([xml], { type: 'application/vnd.recordare.musicxml+xml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'voltage_wave_score.musicxml';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    // =========================================================================
+    // 9. STUDIO KEYBOARD UI (C2 - C6)
+    // =========================================================================
+    function renderStudioKeyboard() {
+      const container = document.getElementById('studio-keyboard');
+      const minMidi = 36;
+      const maxMidi = 84;
+
+      const whiteKeys = [];
+      for (let m = minMidi; m <= maxMidi; m++) {
+        if (!isBlackKey(m)) whiteKeys.push(m);
+      }
+
+      const whiteWidthPct = 100 / whiteKeys.length;
+      let html = `<div class="relative w-full h-full flex">`;
+
+      whiteKeys.forEach(m => {
+        const isC = (m % 12) === 0;
+        html += `<div data-midi="${m}" style="width:${whiteWidthPct}%" class="snap-white-key flex flex-col items-center justify-end pb-2">
+          ${isC ? `<span class="font-mono text-[10px] font-bold text-zinc-500">${midiToNoteLabel(m)}</span>` : ''}
+        </div>`;
+      });
+      html += `</div>`;
+
+      for (let m = minMidi; m <= maxMidi; m++) {
+        if (!isBlackKey(m)) continue;
+        const leftWhites = whiteKeys.filter(w => w < m).length;
+        const leftPct = (leftWhites - 0.30) * whiteWidthPct;
+        const widthPct = whiteWidthPct * 0.60;
+        html += `<div data-midi="${m}" style="left:${leftPct}%;width:${widthPct}%" class="snap-black-key"></div>`;
+      }
+
+      container.innerHTML = html;
+
+      container.querySelectorAll('[data-midi]').forEach(keyEl => {
+        const midi = parseInt(keyEl.getAttribute('data-midi'), 10);
+        keyEl.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          handleIncomingNoteOn(midi, 0.82, 'SCREEN KEY', true);
+        });
+        const release = () => handleIncomingNoteOff(midi);
+        keyEl.addEventListener('pointerup', release);
+        keyEl.addEventListener('pointerleave', release);
+      });
+    }
+
+    function highlightStudioKey(midi, active, isPlayback = false) {
+      const keyEl = document.querySelector(`#studio-keyboard [data-midi="${midi}"]`);
+      if (!keyEl) return;
+      keyEl.classList.toggle(isPlayback ? 'active-step' : 'live-input-note', active);
+    }
+
+    const QWERTY_MAP = {
+      KeyA: 60, KeyW: 61, KeyS: 62, KeyE: 63, KeyD: 64, KeyF: 65,
+      KeyT: 66, KeyG: 67, KeyY: 68, KeyH: 69, KeyU: 70, KeyJ: 71, KeyK: 72
+    };
+    const heldQwerty = new Set();
+
+    window.addEventListener('keydown', (e) => {
+      if (['INPUT', 'SELECT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+      if (e.repeat) return;
+      if (QWERTY_MAP[e.code] !== undefined && !heldQwerty.has(e.code)) {
+        heldQwerty.add(e.code);
+        handleIncomingNoteOn(QWERTY_MAP[e.code], 0.8, 'QWERTY', true);
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (QWERTY_MAP[e.code] !== undefined && heldQwerty.has(e.code)) {
+        heldQwerty.delete(e.code);
+        handleIncomingNoteOff(QWERTY_MAP[e.code]);
+      }
+    });
+
+    // =========================================================================
+    // 10. EVENT BINDINGS & INIT
+    // =========================================================================
+    document.getElementById('btn-toggle-tone').addEventListener('click', async () => {
+      audio.monitorEnabled = !audio.monitorEnabled;
+      const lbl = document.getElementById('tone-label');
+      const led = document.getElementById('tone-led');
+      if (audio.monitorEnabled) {
+        await audio.ensureContext();
+        lbl.textContent = 'SYNTH MONITOR: ON';
+        led.className = 'w-2 h-2 rounded-full bg-amber-400';
+      } else {
+        lbl.textContent = 'SYNTH MONITOR: OFF';
+        led.className = 'w-2 h-2 rounded-full bg-zinc-500';
+      }
+    });
+
+    document.getElementById('btn-record-midi').addEventListener('click', () => startRecordingMode('midi'));
+    document.getElementById('btn-record-tab').addEventListener('click', () => startRecordingMode('tab'));
+    document.getElementById('btn-record-mic').addEventListener('click', () => startRecordingMode('mic'));
+    document.getElementById('btn-play-score').addEventListener('click', () => playEngravedScore());
+
+    document.getElementById('btn-clear-score').addEventListener('click', () => {
+      audio.stopScorePlayback();
+      appState.events = [];
+      document.getElementById('input-score-title').value = 'Untitled Studio Transcription';
+      renderEngravedScore();
+      document.getElementById('transcriber-status').textContent = 'Score cleared — ready for new recording.';
+    });
+
+    document.getElementById('btn-load-demo').addEventListener('click', () => {
+      audio.stopScorePlayback();
+      document.getElementById('input-bpm').value = '144';
+      document.getElementById('select-timesig').value = '3/4';
+      document.getElementById('input-score-title').value = 'Pris dans les flammes — Opening Motif';
+      renderBeatLeds();
+      appState.events = JSON.parse(JSON.stringify(DEMO_WALTZ_EVENTS));
+      renderEngravedScore();
+      document.getElementById('transcriber-status').textContent =
+        'Loaded 3/4 waltz motif — click PLAY SCORE or EXPORT MUSICXML.';
+    });
+
+    document.getElementById('select-timesig').addEventListener('change', () => {
+      renderBeatLeds();
+      renderEngravedScore();
+    });
+
+    document.getElementById('select-clef').addEventListener('change', () => {
+      renderEngravedScore();
+    });
+
+    document.getElementById('btn-export-svg').addEventListener('click', exportSVG);
+    document.getElementById('btn-export-xml').addEventListener('click', exportMusicXML);
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderBeatLeds();
+      renderStudioKeyboard();
+      initWebMIDI();
+      populateMicDevices();
+
+      document.getElementById('input-bpm').value = '144';
+      document.getElementById('select-timesig').value = '3/4';
+      document.getElementById('input-score-title').value = 'Pris dans les flammes — Opening Motif';
+      renderBeatLeds();
+      appState.events = JSON.parse(JSON.stringify(DEMO_WALTZ_EVENTS));
+      renderEngravedScore();
+    });
+  </script>
+</body>
+</html>
